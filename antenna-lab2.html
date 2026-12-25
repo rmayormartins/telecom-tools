@@ -403,6 +403,8 @@ footer .ts{color:var(--text-3);}
           <span class="chip" data-tpl="yagi3" onclick="loadTemplate('yagi3')">Yagi 3-el</span>
           <span class="chip" data-tpl="invv" onclick="loadTemplate('invv')">Inverted-V</span>
           <span class="chip" data-tpl="quad" onclick="loadTemplate('quad')">Quad Loop</span>
+          <span class="chip" data-tpl="monopole" onclick="loadTemplate('monopole')">Monopolo &lambda;/4</span>
+          <span class="chip" data-tpl="gplane" onclick="loadTemplate('gplane')">Plano de terra</span>
           <span class="chip" data-tpl="dipoleGnd" onclick="loadTemplate('dipoleGnd')">Dipolo /solo</span>
         </div>
         <div class="info-box">Motor proprio de <strong>Metodo dos Momentos</strong> (EFIE de fio fino, base rooftop). Resolve a corrente em cada segmento e deriva Zin, SWR, ganho e diagrama. Complementa o Lab 1 (modelos analiticos).</div>
@@ -437,7 +439,7 @@ footer .ts{color:var(--text-3);}
     <div class="section">
       <div class="section-head open" onclick="toggleSection(this)"><h3><span class="dot amber"></span>Fonte (Excitacao)</h3><span class="chev">&#9654;</span></div>
       <div class="section-body open">
-        <p class="help" style="margin-top:0;">Gap de tensao 1 V no no mais proximo deste ponto:</p>
+        <p class="help" style="margin-top:0;">Gap de tensao 1 V no no mais proximo deste ponto. Em juncao de 3 ou mais fios, a fonte fica em serie com o primeiro deles na lista; no solo PEC, entre o solo e o fio:</p>
         <div class="field-row-3">
           <div class="field"><label>X</label><input type="number" id="feed-x" value="0" step="0.001" onchange="runNEC()"></div>
           <div class="field"><label>Y</label><input type="number" id="feed-y" value="0" step="0.001" onchange="runNEC()"></div>
@@ -575,16 +577,18 @@ footer .ts{color:var(--text-3);}
         <div class="kv"><span class="k">Fios</span><span class="v" id="r-nwire">--</span></div>
         <div class="kv"><span class="k">Segmentos</span><span class="v" id="r-nseg">--</span></div>
         <div class="kv"><span class="k">Incognitas (N)</span><span class="v" id="r-nunk">--</span></div>
+        <div class="kv"><span class="k" title="Potencia irradiada / potencia de entrada. Em antena sem perdas deve ser 1; longe disso, refine a malha">Ganho medio (AGT)</span><span class="v" id="r-agt">--</span></div>
+        <p class="help" id="r-warn" style="color:var(--amber);display:none;"></p>
         <div class="kv"><span class="k">Tempo de solve</span><span class="v" id="r-ms">--<span class="unit">ms</span></span></div>
       </div>
     </div>
-    <div class="info-box warn-box" style="font-size:9.5px;">Solo PEC reformula o diagrama/ganho por imagens (e a impedancia de antenas elevadas). Verticais alimentadas na base sobre solo sao melhor modeladas como seu dipolo equivalente de comprimento 2h.</div>
+    <div class="info-box warn-box" style="font-size:9.5px;">Solo PEC reformula o diagrama/ganho por imagens (e a impedancia de antenas elevadas). Verticais podem ser alimentadas na base (z = 0): o contato com o solo e resolvido pela imagem. Motor validado contra o NEC-2 em 20 antenas (pasta validation do repositorio).</div>
   </div>
 </div>
 </main>
 
 <footer>
-  <div class="author">ANTENNA LAB 2 (NEC/MoM) v1.2 &mdash; Prof. Ramon Mayor Martins &mdash; <a href="https://github.com/rmayormartins" target="_blank">github.com/rmayormartins</a></div>
+  <div class="author">ANTENNA LAB 2 (NEC/MoM) v1.3 &mdash; Prof. Ramon Mayor Martins &mdash; <a href="https://github.com/rmayormartins" target="_blank">github.com/rmayormartins</a></div>
   <div class="ts" id="footer-ts"></div>
 </footer>
 </div>
@@ -595,6 +599,7 @@ footer .ts{color:var(--text-3);}
 // ===========================================================
 //  NEC CORE — Thin-wire EFIE Method of Moments
 //  Rooftop (triangular) basis, Galerkin testing, mixed potential,
+//  analytic 1/R inner integral, multi-wire junctions and ground contact,
 //  reduced kernel R_eff = sqrt(R^2 + a^2). Perfect-ground via images.
 // ===========================================================
 const C = 299792458, MU0 = 4*Math.PI*1e-7, EPS0 = 8.8541878128e-12;
@@ -616,8 +621,14 @@ const GL10=[[-0.1488743389816312,0.2955242247147529],[0.1488743389816312,0.29552
             [-0.9739065285171717,0.0666713443086881],[0.9739065285171717,0.0666713443086881]]
            .map(([t,w])=>[(t+1)/2,w/2]);
 
-function buildModel(wires){
-  const nodes=[], tol=1e-7;
+// Bases: uma rooftop por par de segmentos em cada no. No com m segmentos recebe
+// m-1 bases, todas com o primeiro segmento em comum, o que garante a lei das
+// correntes de Kirchhoff na juncao. Sobre solo PEC, cada segmento que toca z=0
+// recebe meia rooftop; a outra metade e a imagem. parts: {si, isJ, sg}, em que
+// sg=+1 se a corrente da base tem o sentido do segmento (i -> j).
+function buildModel(wires,ground){
+  let ext=0; wires.forEach(w=>{ext=Math.max(ext,Math.hypot(w.x2-w.x1,w.y2-w.y1,w.z2-w.z1));});
+  const nodes=[], tol=Math.max(1e-9,1e-5*ext);
   function addNode(p){
     for(let i=0;i<nodes.length;i++){const q=nodes[i];
       if(Math.abs(q[0]-p[0])<tol&&Math.abs(q[1]-p[1])<tol&&Math.abs(q[2]-p[2])<tol)return i;}
@@ -636,36 +647,64 @@ function buildModel(wires){
   const adj=nodes.map(()=>[]);
   segs.forEach((s,si)=>{adj[s.i].push(si);adj[s.j].push(si);});
   const basis=[];
-  for(let n=0;n<nodes.length;n++) if(adj[n].length===2) basis.push({node:n,segs:adj[n]});
-  return {nodes,segs,basis,adj};
+  const into=(n,si)=>({si,isJ:segs[si].j===n,sg:segs[si].j===n?1:-1});
+  const out=(n,si)=>({si,isJ:segs[si].j===n,sg:segs[si].j===n?-1:1});
+  for(let n=0;n<nodes.length;n++){
+    if(ground==='pec'&&Math.abs(nodes[n][2])<tol) adj[n].forEach(si=>basis.push({node:n,parts:[out(n,si)]}));
+    else for(let q=1;q<adj[n].length;q++) basis.push({node:n,parts:[into(n,adj[n][0]),out(n,adj[n][q])]});
+  }
+  return {nodes,segs,basis,adj,tol};
+}
+// Avisos de geometria que o metodo nao resolve sozinho.
+function modelWarnings(wires,model,ground,lam){
+  const w=[], ends=[]; wires.forEach((q,i)=>ends.push([i,[q.x1,q.y1,q.z1]],[i,[q.x2,q.y2,q.z2]]));
+  if(ground==='pec'&&ends.some(([,p])=>p[2]<-model.tol)) w.push('ha fio abaixo do solo (z < 0)');
+  if(ends.some(([i,p])=>wires.some((q,k)=>{ if(k===i)return false;
+      const d=distPointSeg(p,[q.x1,q.y1,q.z1],[q.x2,q.y2,q.z2]);
+      return d<model.tol&&!model.segs.some(s=>s.wire===k&&[s.i,s.j].some(n=>Math.hypot(model.nodes[n][0]-p[0],model.nodes[n][1]-p[1],model.nodes[n][2]-p[2])<2*model.tol)); })))
+    w.push('ponta de fio encosta no meio de outro sem coincidir com um no: nao ha contato eletrico');
+  let Lmax=0,thin=1e9; model.segs.forEach((s,si)=>{const L=segGeom(model,si).L;Lmax=Math.max(Lmax,L);thin=Math.min(thin,L/s.a);});
+  if(Lmax>lam/10) w.push('segmento maior que \u03bb/10: aumente Nseg');
+  if(thin<4) w.push('segmento curto demais para o raio (L/a < 4)');
+  return w;
 }
 function segGeom(model,si){
   const s=model.segs[si], A=model.nodes[s.i], B=model.nodes[s.j];
   const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]], L=Math.hypot(d[0],d[1],d[2]);
   return {A,B,u:[d[0]/L,d[1]/L,d[2]/L],L,a:s.a,i:s.i,j:s.j};
 }
-function basisOnSeg(model,node,si){
-  const g=segGeom(model,si), isJ=(g.j===node);
-  return {g,isJ,sigma:isJ?1/g.L:-1/g.L};
-}
-function pairIntegrals(gt,mIsJ,gs,nIsJ,k,near,mirror){
-  const Q=near?GL10:GL4, a2=gs.a*gs.a, mz=mirror?-1:1;
-  let I1=[0,0],I2=[0,0];
-  for(const [tm,wm] of Q){
-    const lm=tm*gt.L;
-    const rmx=gt.A[0]+gt.u[0]*lm, rmy=gt.A[1]+gt.u[1]*lm, rmz=gt.A[2]+gt.u[2]*lm;
-    const taum=mIsJ?tm:(1-tm);
-    for(const [tn,wn] of Q){
-      const ln=tn*gs.L;
-      const rnx=gs.A[0]+gs.u[0]*ln, rny=gs.A[1]+gs.u[1]*ln, rnz=(gs.A[2]+gs.u[2]*ln)*mz;
-      const dx=rmx-rnx, dy=rmy-rny, dz=rmz-rnz;
-      const R=Math.sqrt(dx*dx+dy*dy+dz*dz+a2), kr=k*R;
-      const geRe=Math.cos(kr)/(4*PI*R), geIm=-Math.sin(kr)/(4*PI*R);
-      const taun=nIsJ?tn:(1-tn), wW=wm*wn*gt.L*gs.L, w1=wW*taum*taun;
-      I1[0]+=geRe*w1; I1[1]+=geIm*w1; I2[0]+=geRe*wW; I2[1]+=geIm*wW;
+// Integrais duplas de g = exp(-jkR)/(4 pi R) entre dois segmentos, com pesos
+// 1, tm, tn e tm*tn (t normalizado, 0 a 1). A parte 1/R da integral interna e
+// analitica (R^2 = distancia^2 + a^2); so o resto suave (exp(-jkR)-1)/R e numerico.
+// Retorna [re,im] de g00, g10, g01, g11 em sequencia.
+function pairIntegrals(gt,gs,k,mirror){
+  const mz=mirror?-1:1, A=[gs.A[0],gs.A[1],gs.A[2]*mz], u=[gs.u[0],gs.u[1],gs.u[2]*mz], L=gs.L, a2=gs.a*gs.a;
+  const c=[0,1,2].map(q=>gt.A[q]+gt.u[q]*gt.L/2-A[q]-u[q]*L/2);
+  const near=Math.hypot(c[0],c[1],c[2])<2.5*(gt.L+L)/2;
+  const g=[0,0,0,0,0,0,0,0], halves=near?2:1, Q=near?GL10:GL4;
+  for(let hf=0;hf<halves;hf++) for(const [x,wx] of Q){
+    const tm=(hf+x)/halves, wm=wx/halves*gt.L, lm=tm*gt.L;
+    const d=[gt.A[0]+gt.u[0]*lm-A[0],gt.A[1]+gt.u[1]*lm-A[1],gt.A[2]+gt.u[2]*lm-A[2]];
+    const l0=d[0]*u[0]+d[1]*u[1]+d[2]*u[2];
+    const rho2=Math.max(0,d[0]*d[0]+d[1]*d[1]+d[2]*d[2]-l0*l0)+a2, rho=Math.sqrt(rho2);
+    const J0=Math.asinh((L-l0)/rho)+Math.asinh(l0/rho);
+    const J1=Math.sqrt((L-l0)*(L-l0)+rho2)-Math.sqrt(l0*l0+rho2)+l0*J0;
+    let r0=J0,i0=0,r1=J1/L,i1=0;
+    for(const [tn,wn] of GL4){
+      const R=Math.sqrt((tn*L-l0)*(tn*L-l0)+rho2), kr=k*R, sh=Math.sin(kr/2);
+      const re=-2*sh*sh/R*wn*L, im=-Math.sin(kr)/R*wn*L;
+      r0+=re;i0+=im;r1+=re*tn;i1+=im*tn;
     }
+    const w=wm/(4*PI);
+    g[0]+=w*r0;g[1]+=w*i0;g[2]+=w*tm*r0;g[3]+=w*tm*i0;g[4]+=w*r1;g[5]+=w*i1;g[6]+=w*tm*r1;g[7]+=w*tm*i1;
   }
-  return {I1,I2};
+  return g;
+}
+// Combina as quatro integrais para as metades de rooftop (sobe ate j ou desce de i).
+function halfPair(g,mJ,nJ){
+  const c=q=>{const g00=g[q],g10=g[2+q],g01=g[4+q],g11=g[6+q];
+    return mJ?(nJ?g11:g10-g11):(nJ?g01-g11:g00-g10-g01+g11);};
+  return {I1:[c(0),c(1)],I2:[g[0],g[1]]};
 }
 function csolve(A,b){
   const n=b.length;
@@ -683,49 +722,42 @@ function csolve(A,b){
 }
 function solveMoM(wires,freqMHz,feedPoint,ground){
   const lam=C/(freqMHz*1e6), k=2*PI/lam, w=2*PI*freqMHz*1e6;
-  const jwmu=[0,w*MU0], inv_jwe=[0,-1/(w*EPS0)];
-  const model=buildModel(wires);
-  const N=model.basis.length;
+  const model=buildModel(wires,ground), N=model.basis.length, S=model.segs.length, pec=ground==='pec';
   if(N===0) return {error:'Sem incognitas: cada fio precisa de ao menos 2 segmentos e um no interno.'};
+  const G=model.segs.map((_,si)=>segGeom(model,si));
   const Z=Array.from({length:N},()=>Array.from({length:N},()=>[0,0]));
-  for(let m=0;m<N;m++){
-    const bm=model.basis[m];
-    for(let n=0;n<N;n++){
-      const bn=model.basis[n];
-      let acc=[0,0];
-      for(const smi of bm.segs){
-        const om=basisOnSeg(model,bm.node,smi);
-        for(const sni of bn.segs){
-          const on=basisOnSeg(model,bn.node,sni);
-          const near=(smi===sni)||(om.g.i===on.g.i)||(om.g.i===on.g.j)||(om.g.j===on.g.i)||(om.g.j===on.g.j);
-          const pd=pairIntegrals(om.g,om.isJ,on.g,on.isJ,k,near,false);
-          const udot=om.g.u[0]*on.g.u[0]+om.g.u[1]*on.g.u[1]+om.g.u[2]*on.g.u[2];
-          acc=cadd(acc,cadd(cmul(jwmu,csc(pd.I1,udot)),cmul(inv_jwe,csc(pd.I2,om.sigma*on.sigma))));
-          if(ground==='pec'){
-            const pi=pairIntegrals(om.g,om.isJ,on.g,on.isJ,k,false,true);
-            const udi=om.g.u[0]*(-on.g.u[0])+om.g.u[1]*(-on.g.u[1])+om.g.u[2]*on.g.u[2];
-            acc=cadd(acc,cadd(cmul(jwmu,csc(pi.I1,udi)),cmul(inv_jwe,csc(pi.I2,-(om.sigma*on.sigma)))));
-          }
-        }
-      }
-      Z[m][n]=acc;
+  const on=Array.from({length:S},()=>[]);           // metades de base em cada segmento
+  model.basis.forEach((b,n)=>b.parts.forEach(p=>on[p.si].push({n,isJ:p.isJ,sg:p.sg})));
+  for(let p=0;p<S;p++) for(let q=0;q<S;q++){
+    if(!on[p].length||!on[q].length) continue;
+    const gt=G[p],gs=G[q],dot=gt.u[0]*gs.u[0]+gt.u[1]*gs.u[1]+gt.u[2]*gs.u[2];
+    const im=[[pairIntegrals(gt,gs,k,false),dot,1]];
+    // imagem no plano condutor: corrente horizontal e carga trocam de sinal
+    if(pec) im.push([pairIntegrals(gt,gs,k,true),2*gt.u[2]*gs.u[2]-dot,-1]);
+    for(const [g,ud,qs] of im) for(const m of on[p]) for(const n of on[q]){
+      const h=halfPair(g,m.isJ,n.isJ), s=m.sg*n.sg;
+      const a=w*MU0*ud*s, c=-qs*s*(m.isJ?1:-1)*(n.isJ?1:-1)/(gt.L*gs.L*w*EPS0);
+      const z=Z[m.n][n.n];                          // j*(a*I1 + c*I2)
+      z[0]-=a*h.I1[1]+c*h.I2[1]; z[1]+=a*h.I1[0]+c*h.I2[0];
     }
   }
-  // source basis = nearest to feedPoint
-  let sb=0,bd=1e18;
-  model.basis.forEach((b,idx)=>{const nd=model.nodes[b.node];
+  // Fonte: 1 V no no com base mais proximo. Em juncao, fica em serie com o
+  // primeiro fio da lista que chega ao no; no solo, entre o solo e o fio.
+  let src=-1,bd=1e18;
+  model.basis.forEach(b=>{const nd=model.nodes[b.node];
     const dd=(nd[0]-feedPoint[0])**2+(nd[1]-feedPoint[1])**2+(nd[2]-feedPoint[2])**2;
-    if(dd<bd){bd=dd;sb=idx;}});
-  const V=Array.from({length:N},()=>[0,0]); V[sb]=[1,0];
+    if(dd<bd-1e-18){bd=dd;src=b.node;}});
+  const V=model.basis.map(b=>[b.node===src?1:0,0]);
   const I=csolve(Z,V);
-  const Zin=cdiv([1,0],I[sb]);
-  return {model,I,Zin,lam,k,sb,N,nseg:model.segs.length};
+  let Iin=[0,0]; model.basis.forEach((b,n)=>{if(b.node===src)Iin=cadd(Iin,I[n]);});
+  // Corrente nas duas pontas de cada segmento, no sentido i -> j
+  const segI=model.segs.map(()=>[[0,0],[0,0]]);
+  model.basis.forEach((b,n)=>b.parts.forEach(p=>{const e=p.isJ?1:0;segI[p.si][e]=cadd(segI[p.si][e],csc(I[n],p.sg));}));
+  model.segI=segI;
+  return {model,I,segI,Iin,Zin:cdiv([1,0],Iin),lam,k,src,N,nseg:S,warn:modelWarnings(wires,model,ground,lam)};
 }
 function farfield(model,I,k,ground){
-  const Inode=model.nodes.map(()=>[0,0]);
-  model.basis.forEach((b,idx)=>{Inode[b.node]=I[idx];});
-  const S=model.segs.map((s,si)=>{const g=segGeom(model,si);
-    return {g,Im:csc(cadd(Inode[s.i],Inode[s.j]),0.5)};});
+  const S=model.segs.map((s,si)=>({g:segGeom(model,si),Im:csc(cadd(model.segI[si][0],model.segI[si][1]),0.5)}));
   function Emag(th,ph){
     const kx=Math.sin(th)*Math.cos(ph),ky=Math.sin(th)*Math.sin(ph),kz=Math.cos(th);
     let Ex=[0,0],Ey=[0,0],Ez=[0,0];
@@ -751,12 +783,14 @@ function farfield(model,I,k,ground){
   const thMax=ground==='pec'?PI/2:PI;
   let sum=0,umax=1e-30,thB=0,phB=0;
   const Nt=72,Np=144,dth=thMax/Nt,dph=2*PI/Np;
-  for(let i=0;i<=Nt;i++){const th=thMax*i/Nt,st=Math.sin(th);
+  for(let i=0;i<=Nt;i++){const th=thMax*i/Nt,st=Math.sin(th)*(i===Nt?0.5:1); // trapezio
     for(let j=0;j<Np;j++){const p=2*PI*j/Np;const U=Emag(th,p);
       if(U>umax){umax=U;thB=th;phB=p;}
       sum+=U*st*dth*dph;}}
   const D=4*PI*umax/sum;
-  return {Emag,D,umax,thB,phB};
+  // Potencia irradiada para 1 V na fonte (usada no teste de ganho medio)
+  const prad=sum*k*k*Math.sqrt(MU0/EPS0)/(32*PI*PI);
+  return {Emag,D,umax,thB,phB,prad};
 }
 
 
@@ -812,6 +846,14 @@ const TEMPLATES={
            {x1:0.125,y1:0,z1:-0.125,x2:0.125,y2:0,z2:0.125,radius:0.0008,nseg:12},
            {x1:0.125,y1:0,z1:0.125,x2:-0.125,y2:0,z2:0.125,radius:0.0008,nseg:12},
            {x1:-0.125,y1:0,z1:0.125,x2:-0.125,y2:0,z2:-0.125,radius:0.0008,nseg:12}],feed:[0,0,-0.125]},
+  monopole:{f:145,unit:'lambda',ground:'pec',z0:50,
+    wires:[{x1:0,y1:0,z1:0,x2:0,y2:0,z2:0.235,radius:0.0008,nseg:12}],feed:[0,0,0]},
+  gplane:{f:145,unit:'lambda',ground:'free',z0:50,
+    wires:[{x1:0,y1:0,z1:0,x2:0,y2:0,z2:0.24,radius:0.0008,nseg:12},
+           {x1:0,y1:0,z1:0,x2:0.17,y2:0,z2:-0.17,radius:0.0008,nseg:12},
+           {x1:0,y1:0,z1:0,x2:-0.17,y2:0,z2:-0.17,radius:0.0008,nseg:12},
+           {x1:0,y1:0,z1:0,x2:0,y2:0.17,z2:-0.17,radius:0.0008,nseg:12},
+           {x1:0,y1:0,z1:0,x2:0,y2:-0.17,z2:-0.17,radius:0.0008,nseg:12}],feed:[0,0,0]},
   dipoleGnd:{f:28.5,unit:'lambda',ground:'pec',z0:50,
     wires:[{x1:-0.25,y1:0,z1:0.25,x2:0.25,y2:0,z2:0.25,radius:0.0006,nseg:24}],feed:[0,0,0.25]},
 };
@@ -1007,26 +1049,19 @@ function computeDerived(t0){
   // F/B no feixe
   const fbBack=ff.Emag(ff.thB, ff.phB+PI);
   const fb=fbBack>1e-30?10*Math.log10(ff.umax/fbBack):99;
-  // HPBW az (scan phi at thB) and el (scan th at phB)
-  const hp=(scanFn,c)=>{ // returns width in deg around max where power>=half
-    let prev=null,cross=[];
-    for(let a=0;a<=360;a+=1){const v=scanFn(a*DEG)/ff.umax;
-      if(prev!==null){const half=0.5;
-        if((prev-half)*(v-half)<0)cross.push(a);}
-      prev=v;}
-    if(cross.length>=2)return cross[cross.length-1]-cross[0];
-    return 360;
-  };
-  const hpAz=hp(a=>ff.Emag(ff.thB,a));
+  // HPBW: caminha a partir do feixe, para os dois lados, ate cair a metade
   const thMax=ground==='pec'?PI/2:PI;
-  let elPrev=null,elCross=[]; const half=0.5;
-  for(let a=0;a<=180;a+=1){const th=Math.min(thMax,a*DEG);const v=ff.Emag(th,ff.phB)/ff.umax;
-    if(elPrev!==null&&(elPrev-half)*(v-half)<0)elCross.push(a); elPrev=v;}
-  const hpEl=elCross.length>=2?elCross[elCross.length-1]-elCross[0]:360;
+  const walk=fn=>{let a=0,prev=1;while(a<180){a+=0.5;const v=fn(a*DEG)/ff.umax;if(v<0.5)return a-0.5*(0.5-v)/(prev-v);prev=v;}return null;};
+  const width=(f1,f2)=>{const x=walk(f1),y=walk(f2);return x==null||y==null?360:x+y;};
+  const hpAz=width(a=>ff.Emag(ff.thB,ff.phB+a),a=>ff.Emag(ff.thB,ff.phB-a));
+  const el=th=>{let q=th;while(q>PI)q-=2*PI;const v=q<0?ff.Emag(-q,ff.phB+PI):ff.Emag(q,ff.phB);
+    return ground==='pec'&&Math.abs(q)>PI/2+1e-9?0:v;};
+  const hpEl=width(a=>el(ff.thB+a),a=>el(ff.thB-a));
+  const agt=ff.prad/(0.5*sol.Iin[0]);
   const takeoff=ground==='pec'?(90-ff.thB*RAD):null;
   // max current
-  let imax=0; sol.I.forEach(c=>{const m=cabs(c);if(m>imax)imax=m;});
-  return {Zin,gr,gi,gmag,swr,rl,Dd,fb,hpAz,hpEl,takeoff,imax,ms:(performance.now()-t0)};
+  let imax=0; sol.segI.forEach(s=>s.forEach(c=>{const m=cabs(c);if(m>imax)imax=m;}));
+  return {Zin,gr,gi,gmag,swr,rl,Dd,fb,hpAz,hpEl,takeoff,imax,agt,ms:(performance.now()-t0)};
 }
 
 function updateResults(){
@@ -1052,6 +1087,8 @@ function updateResults(){
   $('r-nwire').textContent=WIRES.length;
   $('r-nseg').textContent=sol.nseg;
   $('r-nunk').textContent=sol.N;
+  $('r-agt').textContent=d.agt.toFixed(3); $('r-agt').className='v '+(Math.abs(d.agt-1)<0.03?'good':Math.abs(d.agt-1)<0.1?'warn':'bad');
+  $('r-warn').style.display=sol.warn.length?'block':'none'; $('r-warn').textContent=sol.warn.length?'Atencao: '+sol.warn.join('; ')+'.':'';
   $('r-ms').innerHTML=d.ms.toFixed(0)+'<span class="unit">ms</span>';
   $('r-lambda').innerHTML=lamMeters().toFixed(4)+'<span class="unit">m</span>';
   // header
@@ -1112,8 +1149,6 @@ function drawCurrent(){
   const pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
   ctx.fillStyle='#04070c'; ctx.fillRect(0,0,w,h);
   // nodal currents along each wire
-  const Inode=sol.model.nodes.map(()=>[0,0]);
-  sol.model.basis.forEach((b,idx)=>{Inode[b.node]=sol.I[idx];});
   // group segments by wire, build polyline of |I| (mA per volt) vs arclength
   const series=[];
   let imax=1e-9;
@@ -1122,9 +1157,9 @@ function drawCurrent(){
     if(!segs.length)return;
     const pts=[]; let arc=0;
     // start node
-    pts.push({s:0,I:cabs(Inode[segs[0].i])*1000});
-    segs.forEach(s=>{const g=segGeom(sol.model,sol.model.segs.indexOf(s));arc+=g.L;
-      pts.push({s:arc,I:cabs(Inode[s.j])*1000});});
+    pts.push({s:0,I:cabs(sol.segI[sol.model.segs.indexOf(segs[0])][0])*1000});
+    segs.forEach(s=>{const si=sol.model.segs.indexOf(s);arc+=segGeom(sol.model,si).L;
+      pts.push({s:arc,I:cabs(sol.segI[si][1])*1000});});
     pts.forEach(p=>{if(p.I>imax)imax=p.I;});
     series.push(pts);
   });
@@ -1555,16 +1590,15 @@ function draw3D(){
   if(patternMesh){scene3d.remove(patternMesh);patternMesh.geometry.dispose();patternMesh=null;}
   geomGroup=new THREE.Group();
   const lam=lamMeters();
-  const Inode=sol.model.nodes.map(()=>[0,0]);
-  sol.model.basis.forEach((b,idx)=>{Inode[b.node]=sol.I[idx];});
-  let imax=1e-9; sol.model.segs.forEach(s=>{const m=0.5*(cabs(Inode[s.i])+cabs(Inode[s.j]));if(m>imax)imax=m;});
+  const Iseg=si=>0.5*(cabs(sol.segI[si][0])+cabs(sol.segI[si][1]));
+  let imax=1e-9; sol.model.segs.forEach((s,si)=>{const m=Iseg(si);if(m>imax)imax=m;});
   const showGeom=plane3dMode!=='pattern';
   const showPat=plane3dMode!=='geom';
   if(showGeom){
     // map meters -> lambda units for display so scale is stable
-    sol.model.segs.forEach(s=>{
+    sol.model.segs.forEach((s,si)=>{
       const A=sol.model.nodes[s.i],B=sol.model.nodes[s.j];
-      const Im=0.5*(cabs(Inode[s.i])+cabs(Inode[s.j]));
+      const Im=Iseg(si);
       const col=colormap(Im/imax);
       const g=new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(A[0]/lam,A[2]/lam,A[1]/lam), // map z(model)->y(up), y(model)->z
