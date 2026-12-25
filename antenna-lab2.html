@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Antenna Lab 2 — NEC Core (Method of Moments)</title>
+<title>Antenna Lab 2 — Method of Moments</title>
 <meta name="description" content="Laboratorio de antenas baseado em Metodo dos Momentos (NEC-like): modela fios em 3D, resolve correntes, impedancia, SWR, ganho, diagramas, carta de Smith e varredura de frequencia." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -363,6 +363,30 @@ footer .ts{color:var(--text-3);}
 #geocanvas3d{cursor:crosshair;}
 #geocanvas{cursor:crosshair;}
 .smith-meta{position:absolute;left:8px;bottom:5px;right:8px;font-family:var(--font-mono);font-size:9px;color:var(--text-2);pointer-events:none;text-shadow:0 1px 3px #000,0 0 5px #000;line-height:1.5;}
+
+/* PRATICAS, MOTOR ABERTO E MEDIDA */
+.top-bar .btn{white-space:nowrap;padding:7px 10px;letter-spacing:.06em;}
+.brand h1,.top-stat .value{white-space:nowrap;}
+.top-stats{gap:12px;}.top-stat{padding-right:12px;}
+@media(max-width:1500px){.brand .tag{display:none;}}
+main{position:relative;}
+#edu{display:none;position:absolute;left:0;top:0;bottom:0;width:var(--left-w,372px);z-index:20;border-right:1px solid var(--border-strong);}
+.ed-p{font-size:13px;line-height:1.55;color:var(--text-0);margin:0 0 14px;}
+.ed-big{width:100%;margin:6px 0;justify-content:center;text-transform:none;letter-spacing:.03em;font-size:12.5px;line-height:1.35;padding:10px 12px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.ed-step,.ed-lbl{font-family:var(--font-display);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-1);margin-bottom:6px;}
+.ed-t{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:11.5px;margin:8px 0;}
+.ed-t th{color:var(--text-1);font-weight:400;text-align:right;padding:4px 6px;}
+.ed-t td{padding:5px 6px;border-top:1px solid var(--border);text-align:right;}
+.ed-t td:first-child,.ed-t th:first-child{text-align:left;}
+.ed-t b{color:var(--magenta);}
+.ed-goal{font-family:var(--font-mono);font-size:12px;color:var(--amber);margin:4px 0 8px;}
+.ed-goal.ok{color:var(--phos);}
+.ed-chk{display:flex;gap:8px;align-items:center;font-size:12.5px;}
+#ed-code{font-size:10.5px;line-height:1.45;margin-top:8px;white-space:pre;overflow:auto;resize:vertical;}
+#edu input[type=range]{width:100%;accent-color:var(--magenta);}
+.eng-badge{display:none;align-self:center;font-family:var(--font-mono);font-size:10px;color:var(--amber);border:1px solid var(--amber);padding:4px 7px;border-radius:3px;}
+body.veil .top-stats .value,body.veil main>.panel:last-child .v,body.veil #swr-gauge,body.veil .viz-top .card-body,body.veil .viz-bottom .card-body{filter:blur(12px);pointer-events:none;user-select:none;}
 </style>
 </head>
 <body>
@@ -372,7 +396,7 @@ footer .ts{color:var(--text-3);}
   <div class="brand">
     <span class="logo-mark"><span class="wave1"></span><span class="wave2"></span></span>
     <h1>ANTENNA LAB 2</h1>
-    <span class="tag"><em>NEC Core</em> &middot; Method of Moments</span>
+    <span class="tag"><em>MoM Core</em></span>
   </div>
   <div class="top-stats">
     <div class="top-stat live"><span class="label">Status</span><span class="value" id="hdr-status">STANDBY</span></div>
@@ -383,12 +407,18 @@ footer .ts{color:var(--text-3);}
   </div>
   <div style="display:flex;gap:8px;">
     <button class="btn primary" onclick="runNEC()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polygon points="5,3 19,12 5,21"/></svg> Resolver</button>
+    <span id="eng-badge" class="eng-badge"></span>
+    <button class="btn" data-ed="prat" onclick="edOpen('prat')"><span id="b-prat">Praticas</span></button>
+    <button class="btn" data-ed="motor" onclick="edOpen('motor')"><span id="b-motor">Motor aberto</span></button>
+    <button class="btn" data-ed="med" onclick="edOpen('med')"><span id="b-med">Medida</span></button>
     <button class="btn" onclick="exportNEC()">Export .nec</button>
     <button class="btn" onclick="resetAll()">Reset</button>
+    <button class="btn" id="lang-btn" onclick="switchLang()" title="Portugues / English">EN</button>
   </div>
 </header>
 
 <main>
+<div id="edu" class="panel"></div>
 <!-- LEFT -->
 <div class="panel">
   <div class="panel-header"><h2>Modelo</h2><span class="panel-sub">FIOS / FONTE / SOLO</span></div>
@@ -589,7 +619,7 @@ footer .ts{color:var(--text-3);}
 </main>
 
 <footer>
-  <div class="author">ANTENNA LAB 2 (NEC/MoM) v1.4 &mdash; Prof. Ramon Mayor Martins &mdash; <a href="https://github.com/rmayormartins" target="_blank">github.com/rmayormartins</a></div>
+  <div class="author">ANTENNA LAB 2 v2.0 &mdash; Prof. Ramon Mayor Martins &mdash; <a href="https://github.com/rmayormartins" target="_blank">github.com/rmayormartins</a></div>
   <div class="ts" id="footer-ts"></div>
 </footer>
 </div>
@@ -598,7 +628,7 @@ footer .ts{color:var(--text-3);}
 <script>
 
 // ===========================================================
-//  NEC CORE — Thin-wire EFIE Method of Moments
+//  MOTOR: Thin-wire EFIE Method of Moments
 //  Rooftop (triangular) basis, Galerkin testing, mixed potential,
 //  analytic 1/R inner integral, multi-wire junctions and ground contact,
 //  reduced kernel R_eff = sqrt(R^2 + a^2). Perfect-ground via images.
@@ -721,7 +751,7 @@ function csolve(A,b){
   }
   return M.map(row=>row[n]);
 }
-function solveMoM(wires,freqMHz,feedPoint,ground){
+function solveMoM(wires,freqMHz,feedPoint,ground,opts={}){
   const lam=C/(freqMHz*1e6), k=2*PI/lam, w=2*PI*freqMHz*1e6;
   const model=buildModel(wires,ground), N=model.basis.length, S=model.segs.length, pec=ground==='pec';
   if(N===0) return {error:'Sem incognitas: cada fio precisa de ao menos 2 segmentos e um no interno.'};
@@ -729,8 +759,12 @@ function solveMoM(wires,freqMHz,feedPoint,ground){
   const Z=Array.from({length:N},()=>Array.from({length:N},()=>[0,0]));
   const on=Array.from({length:S},()=>[]);           // metades de base em cada segmento
   model.basis.forEach((b,n)=>b.parts.forEach(p=>on[p.si].push({n,isJ:p.isJ,sg:p.sg})));
+  // opts.coupling=false zera a influencia entre fios sem contato (uso didatico)
+  const grp=model.nodes.map((_,n)=>n), root=n=>grp[n]===n?n:root(grp[n]);
+  model.segs.forEach(s=>{grp[root(s.i)]=root(s.j);});
   for(let p=0;p<S;p++) for(let q=0;q<S;q++){
     if(!on[p].length||!on[q].length) continue;
+    if(opts.coupling===false&&root(model.segs[p].i)!==root(model.segs[q].i)) continue;
     const gt=G[p],gs=G[q],dot=gt.u[0]*gs.u[0]+gt.u[1]*gs.u[1]+gt.u[2]*gs.u[2];
     const im=[[pairIntegrals(gt,gs,k,false),dot,1]];
     // imagem no plano condutor: corrente horizontal e carga trocam de sinal
@@ -755,7 +789,7 @@ function solveMoM(wires,freqMHz,feedPoint,ground){
   const segI=model.segs.map(()=>[[0,0],[0,0]]);
   model.basis.forEach((b,n)=>b.parts.forEach(p=>{const e=p.isJ?1:0;segI[p.si][e]=cadd(segI[p.si][e],csc(I[n],p.sg));}));
   model.segI=segI;
-  return {model,I,segI,Iin,Zin:cdiv([1,0],Iin),lam,k,src,N,nseg:S,warn:modelWarnings(wires,model,ground,lam)};
+  return {model,Z,I,segI,Iin,Zin:cdiv([1,0],Iin),lam,k,src,N,nseg:S,warn:modelWarnings(wires,model,ground,lam)};
 }
 function farfield(model,I,k,ground){
   const S=model.segs.map((s,si)=>({g:segGeom(model,si),Im:csc(cadd(model.segI[si][0],model.segI[si][1]),0.5)}));
@@ -1026,12 +1060,12 @@ function runNEC(){
   $('res-status').innerHTML='<span class="live-dot standby"></span> RESOLVENDO MoM';
   setTimeout(()=>{
     const t0=performance.now();
-    sol=solveMoM(wiresMeters(),freqMHz,feedMeters(),ground);
+    sol=solveMoM(wiresMeters(),freqMHz,feedMeters(),ground,ENGINE);
     if(sol.error){ $('hdr-status').textContent='ERRO'; $('hdr-status').style.color='var(--rose)';
       $('res-status').innerHTML='<span class="live-dot off"></span> '+sol.error; return; }
     ff=farfield(sol.model,sol.I,sol.k,ground);
     derived=computeDerived(t0);
-    updateResults(); draw3D(); drawPattern2D(); drawCurrent(); drawSmith(); drawSwrf(); geoRefresh(); updateRoleBadges(); checkConvergence();
+    updateResults(); draw3D(); drawPattern2D(); drawCurrent(); drawSmith(); drawSwrf(); geoRefresh(); updateRoleBadges(); checkConvergence(); onSolved();
     $('hdr-status').textContent='RESOLVIDO'; $('hdr-status').style.color='var(--phos)';
     $('res-status').innerHTML='<span class="live-dot"></span> ATIVO';
   },20);
@@ -1245,6 +1279,7 @@ function drawSmith(){
         ctx.strokeStyle='#4ade80';ctx.lineWidth=1.5;ctx.stroke();}
     }
   }
+  if(sweep)measPath(ctx,p=>{const g=gammaOf(p.R,p.X);return [gx(g[0]),gy(g[1])];},sweep.pts[0].f,sweep.pts[sweep.pts.length-1].f);
   // hover: leitura do ponto mais proximo da varredura
   if(smithHover){
     const g=gammaOf(smithHover.Zin[0],smithHover.Zin[1]);
@@ -1303,7 +1338,7 @@ function modelSig(){
   const r7=v=>+v.toPrecision(7);
   return JSON.stringify({
     w:wiresMeters().map(w=>[r7(w.x1),r7(w.y1),r7(w.z1),r7(w.x2),r7(w.y2),r7(w.z2),r7(w.radius),w.nseg]),
-    f:feedMeters().map(r7), g:ground});
+    f:feedMeters().map(r7), g:ground, c:ENGINE.coupling, e:engineEdited});
 }
 function zPack(f,R,X){
   const g=gammaOf(R,X), m=Math.hypot(g[0],g[1]);
@@ -1403,6 +1438,7 @@ function drawSwrf(){
     P.forEach((p,i)=>{const X=fx(p.f),Y=sy(p.swr);if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);});
     ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.8;ctx.stroke();
     P.forEach(p=>{ctx.beginPath();ctx.arc(fx(p.f),sy(p.swr),1.6,0,2*PI);ctx.fillStyle='#38bdf8';ctx.fill();});
+    measPath(ctx,p=>[fx(p.f),sy(p.swr)],f1,f2);
     ctx.beginPath();ctx.arc(fx(S.fmin),sy(S.minSwr),4,0,2*PI);
     ctx.strokeStyle='#4ade80';ctx.lineWidth=1.5;ctx.stroke();
     yOf=zi=>sy(zi.swr); fmt=zi=>'SWR '+(zi.swr>=999?'\u221e':zi.swr.toFixed(2));
@@ -1417,10 +1453,11 @@ function drawSwrf(){
     if(vmin<0&&vmax>0){const Y=sy(0);
       ctx.setLineDash([3,4]);ctx.strokeStyle='#6b788966';ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(pad.l,Y);ctx.lineTo(pad.l+pw,Y);ctx.stroke();ctx.setLineDash([]);}
-    const tr=(key,c)=>{ctx.beginPath();
+    const trc=(key,c)=>{ctx.beginPath();
       P.forEach((p,i)=>{const X=fx(p.f),Y=sy(p[key]);if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);});
       ctx.strokeStyle=c;ctx.lineWidth=1.8;ctx.stroke();};
-    tr('R','#4ade80'); tr('X','#38bdf8');
+    trc('R','#4ade80'); trc('X','#38bdf8');
+    measPath(ctx,p=>[fx(p.f),Math.max(pad.t,Math.min(pad.t+ph,sy(p.R)))],f1,f2);measPath(ctx,p=>[fx(p.f),Math.max(pad.t,Math.min(pad.t+ph,sy(p.X)))],f1,f2);
     ctx.font='8px JetBrains Mono';ctx.textAlign='left';
     ctx.fillStyle='#4ade80';ctx.fillText('R (\u03a9)',pad.l+4,pad.t+9);
     ctx.fillStyle='#38bdf8';ctx.fillText('X (\u03a9)',pad.l+42,pad.t+9);
@@ -1443,6 +1480,7 @@ function drawSwrf(){
       if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);});
     ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.8;ctx.stroke();
     ctx.font='8px JetBrains Mono';ctx.textAlign='left';
+    measPath(ctx,p=>[fx(p.f),sy(20*Math.log10(Math.max(1e-6,p.gmag)))],f1,f2);
     ctx.fillStyle='#6b7889';ctx.fillText('|S11| (dB)',pad.l+4,pad.t+9);
     yOf=zi=>sy(-Math.min(zi.rl,99)); fmt=zi=>'|S11| '+(zi.rl>=99?'-\u221e':(-zi.rl).toFixed(1))+' dB';
   }
@@ -1543,7 +1581,7 @@ function runSweep(){
   function step(){
     if(myTok!==sweepToken){sweepBusy=false;if(btn)btn.textContent=orig;return;}
     if(idx>=fs.length){done(true);return;}
-    const s=solveMoM(wiresM,fs[idx],feedM,gnd);
+    const s=solveMoM(wiresM,fs[idx],feedM,gnd,ENGINE);
     if(!s.error)pts.push({f:fs[idx],Zin:s.Zin});
     idx++; if(btn)btn.textContent='Varrendo '+idx+'/'+fs.length;
     setTimeout(step,15);
@@ -1647,7 +1685,7 @@ function checkConvergence(){
   const short=W.some(w=>Math.hypot(w.x2-w.x1,w.y2-w.y1,w.z2-w.z1)/w.nseg<4*w.radius);
   if(short||base.N>200){el.textContent=short?'fio grosso':'malha grande';return;}
   setTimeout(()=>{ if(tok!==convToken||sol!==base)return;
-    const r=solveMoM(W,freqMHz,feedMeters(),ground); if(r.error)return;
+    const r=solveMoM(W,freqMHz,feedMeters(),ground,ENGINE); if(r.error)return;
     const d=100*Math.hypot(r.Zin[0]-base.Zin[0],r.Zin[1]-base.Zin[1])/Math.hypot(r.Zin[0],r.Zin[1]);
     el.textContent=d.toFixed(1)+'%'; el.className='v '+(d<=5?'good':d<=10?'warn':'bad');
   },60);
@@ -2023,7 +2061,218 @@ function geoAnimate(){
 }
 
 // =================== INIT ===================
+// ===========================================================
+//  PRATICAS GUIADAS, MOTOR ABERTO, MEDIDA E IDIOMA
+//  Nada sai do navegador: previsoes, respostas e medidas ficam so nesta pagina.
+// ===========================================================
+const LANG=new URLSearchParams(location.search).get('lang')==='en'?'en':'pt';
+const tr=o=>typeof o==='string'?o:o[LANG];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- geometria usada nas praticas (em comprimentos de onda) ----------
+const wv=(p,q,n,r)=>({x1:p[0],y1:p[1],z1:p[2],x2:q[0],y2:q[1],z2:q[2],radius:r||0.0008,nseg:n});
+const r4=v=>+v.toFixed(4);
+const gDip=(L,r)=>({f:145,ground:'free',feed:[0,0,0],w:[wv([0,0,-r4(L/2)],[0,0,r4(L/2)],20,r)]});
+const gGP=(n,tilt)=>{const c=0.24*Math.cos(tilt*DEG),s=-0.24*Math.sin(tilt*DEG);
+  return {f:145,ground:'free',feed:[0,0,0],w:[wv([0,0,0],[0,0,0.24],12)].concat(Array.from({length:n},(_,i)=>
+    wv([0,0,0],[r4(c*Math.cos(2*PI*i/n)),r4(c*Math.sin(2*PI*i/n)),r4(s)],n>8?6:12)))};};
+const gTpl=n=>{const t=TEMPLATES[n];return {f:t.f,ground:t.ground,feed:t.feed,w:t.wires};};
+function setGeometry(g){
+  unit='lambda';freqMHz=g.f;ground=g.ground;z0=50;WIRES=g.w.map(w=>({...w}));feedDisp=g.feed.slice();
+  $('unit-sel').value=unit;$('freq').value=freqMHz;$('ground').value=ground;$('z0').value=50;
+  document.querySelectorAll('#tpl-chips .chip').forEach(c=>c.classList.remove('active'));
+  drawChain=[];renderWireTable();updateFeedUI();runNEC();
+}
+
+// ---------- praticas ----------
+const Q={
+  R:{n:'R (\u03a9)',v:d=>d.Zin[0],k:1}, X:{n:'X (\u03a9)',v:d=>d.Zin[1],k:1}, swr:{n:'SWR',v:d=>d.swr,k:2},
+  D:{n:{pt:'Ganho (dBi)',en:'Gain (dBi)'},v:d=>d.Dd,k:1}, fb:{n:'F/B (dB)',v:d=>d.fb>=99?99:d.fb,k:1},
+  L:{n:{pt:'Comprimento (\u03bb)',en:'Length (\u03bb)'},v:()=>Math.abs(WIRES[0].z2-WIRES[0].z1),k:3},
+  tilt:{n:{pt:'Inclinacao (\u00b0)',en:'Tilt (\u00b0)'},v:()=>+$('ed-ctl').value,k:0}};
+const PRATICAS=[
+ {t:{pt:'1. Dipolo: ressonancia nao e casamento',en:'1. Dipole: resonance is not matching'},
+  q:{pt:'Por que o dipolo de meia onda exata e indutivo? O que muda na frequencia de ressonancia se o fio ficar mais grosso? E por que o SWR nao chega a 1 na ressonancia?',
+     en:'Why is an exact half-wave dipole inductive? What happens to the resonant frequency if the wire gets thicker? And why does the SWR not reach 1 at resonance?'},
+  s:[{t:{pt:'Dipolo com exatos 0,5\u03bb. Que impedancia e que SWR (50 \u03a9) voce espera?',en:'Dipole of exactly 0.5\u03bb. What impedance and SWR (50 \u03a9) do you expect?'},g:()=>gDip(0.5),ask:['R','X','swr']},
+     {t:{pt:'Encurte o dipolo ate a reatancia zerar (|X| menor que 2 \u03a9). Antes, preveja: em que comprimento isso ocorre, e qual sera o SWR ali?',en:'Shorten the dipole until the reactance vanishes (|X| below 2 \u03a9). First predict: at what length does this happen, and what will the SWR be there?'},g:()=>gDip(0.5),ask:['L','swr'],
+      ctl:{l:{pt:'Comprimento',en:'Length'},min:0.44,max:0.52,step:0.001,v:0.5,u:'\u03bb',g:v=>gDip(v)},goal:d=>Math.abs(d.Zin[1])<2,gt:{pt:'|X| < 2 \u03a9',en:'|X| < 2 \u03a9'}},
+     {t:{pt:'Mesmo comprimento (0,477\u03bb), mas com fio quase 4 vezes mais grosso. A reatancia continua zero? Preveja X.',en:'Same length (0.477\u03bb), but with a wire almost four times thicker. Is the reactance still zero? Predict X.'},g:()=>gDip(0.477,0.003),ask:['X']}]},
+ {t:{pt:'2. Yagi: antena sem fio ligado',en:'2. Yagi: elements with no connection'},
+  q:{pt:'Por que o refletor e mais comprido e o diretor mais curto que o elemento ligado? O que o passo com o acoplamento desligado prova?',
+     en:'Why is the reflector longer and the director shorter than the driven element? What does the step with coupling switched off prove?'},
+  s:[{t:{pt:'Ponto de partida: um dipolo sozinho. Preveja o ganho e o SWR.',en:'Starting point: a single dipole. Predict gain and SWR.'},g:()=>gTpl('dipole'),ask:['D','swr']},
+     {t:{pt:'Entra um segundo fio, um pouco maior, a 0,2\u03bb. Ele nao esta ligado a nada. O que muda?',en:'A second, slightly longer wire is placed 0.2\u03bb away. It is connected to nothing. What changes?'},g:()=>gTpl('twoel'),ask:['D','fb','swr']},
+     {t:{pt:'Yagi de 3 elementos: refletor, ativo e diretor. Preveja a resistencia, o ganho e o SWR.',en:'Three-element Yagi: reflector, driven element and director. Predict resistance, gain and SWR.'},g:()=>gTpl('yagi3'),ask:['R','D','swr']},
+     {t:{pt:'Mesma Yagi, com o acoplamento entre os fios <b>desligado no motor</b> (os termos Zmn entre fios diferentes viram zero). Preveja o ganho e a relacao frente-costas. Depois olhe a corrente nos parasitas.',en:'Same Yagi, with coupling between wires <b>switched off in the engine</b> (Zmn terms between different wires are set to zero). Predict gain and front-to-back ratio. Then look at the current on the parasitic elements.'},g:()=>gTpl('yagi3'),ask:['D','fb'],nocoup:true}]},
+ {t:{pt:'3. Plano de terra: onde foram parar os 36 \u03a9?',en:'3. Ground plane: what happened to the 36 \u03a9?'},
+  q:{pt:'O livro diz cerca de 36 \u03a9 para o monopolo de quarto de onda. Por que quatro radiais nao dao esse valor, e por que por mais radiais nao resolve? Qual a vantagem de inclina-las?',
+     en:'Textbooks give about 36 \u03a9 for a quarter-wave monopole. Why do four radials not give that value, and why does adding radials not fix it? What is the advantage of sloping them?'},
+  s:[{t:{pt:'Monopolo de quarto de onda sobre solo condutor perfeito e infinito. Preveja R e SWR.',en:'Quarter-wave monopole on an infinite, perfectly conducting ground. Predict R and SWR.'},g:()=>({f:145,ground:'pec',feed:[0,0,0],w:[wv([0,0,0],[0,0,0.24],12)]}),ask:['R','swr']},
+     {t:{pt:'Agora o solo vira quatro radiais horizontais de 0,24\u03bb. Preveja R e SWR.',en:'Now replace the ground by four horizontal radials of 0.24\u03bb. Predict R and SWR.'},g:()=>gGP(4,0),ask:['R','swr']},
+     {t:{pt:'Talvez sejam poucas radiais. Com 16, o que acontece com R?',en:'Maybe four radials are too few. With 16, what happens to R?'},g:()=>gGP(16,0),ask:['R']},
+     {t:{pt:'Volte a 4 radiais e incline-as ate o SWR ficar abaixo de 1,2. Antes, preveja o angulo.',en:'Back to four radials. Slope them until the SWR is below 1.2. First predict the angle.'},g:()=>gGP(4,0),ask:['tilt'],
+      ctl:{l:{pt:'Inclinacao',en:'Tilt'},min:0,max:60,step:1,v:0,u:'\u00b0',g:v=>gGP(4,v)},goal:d=>d.swr<1.2,gt:'SWR < 1.2'}]}];
+let ED={tab:null,p:-1,i:0,phase:'ask',log:[],ans:{}}, ctlTimer=null;
+const ENGINE={coupling:true};
+
+function edOpen(tab){
+  const same=ED.tab===tab; ED.tab=same?null:tab;
+  $('edu').style.display=ED.tab?'flex':'none';
+  document.querySelectorAll('[data-ed]').forEach(b=>b.classList.toggle('primary',b.dataset.ed===ED.tab));
+  if(ED.tab!=='prat'){document.body.classList.remove('veil');}
+  if(ED.tab)edRender(); else edLeave();
+}
+function edLeave(){document.body.classList.remove('veil');ED.p=-1;if(!ENGINE.coupling){ENGINE.coupling=true;runNEC();}engineBadge();}
+function edRender(){({prat:edPrat,motor:edMotor,med:edMed})[ED.tab]();}
+function edHead(t){return '<div class="panel-header"><h2>'+t+'</h2><button class="wt-del" onclick="edOpen(ED.tab)" aria-label="'+tr({pt:'Fechar',en:'Close'})+'">\u00d7</button></div>';}
+
+function edPrat(){
+  const B=$('edu');
+  if(ED.p<0){
+    B.innerHTML=edHead(tr({pt:'Praticas guiadas',en:'Guided activities'}))+'<div class="panel-body"><p class="ed-p">'+
+      tr({pt:'Em cada passo voce primeiro <b>escreve a sua previsao</b>. So depois os resultados aparecem. O que ensina e a diferenca entre os dois.',en:'At each step you first <b>write down your prediction</b>. Only then are the results shown. The gap between the two is where the learning happens.'})+'</p>'+
+      PRATICAS.map((p,i)=>'<button class="btn ed-big" onclick="edStart('+i+')">'+tr(p.t)+'</button>').join('')+edTable()+'</div>';
+    return;}
+  const P=PRATICAS[ED.p], end=ED.i>=P.s.length;
+  let h=edHead(tr(P.t))+'<div class="panel-body">';
+  if(!end){
+    const s=P.s[ED.i];
+    h+='<div class="ed-step">'+tr({pt:'Passo',en:'Step'})+' '+(ED.i+1)+' / '+P.s.length+'</div><p class="ed-p">'+tr(s.t)+'</p>';
+    if(ED.phase==='ask'){
+      h+='<div class="ed-lbl">'+tr({pt:'Sua previsao',en:'Your prediction'})+'</div>'+s.ask.map(k=>'<div class="field"><label for="ed-'+k+'">'+tr(Q[k].n)+'</label><input type="number" step="any" id="ed-'+k+'"></div>').join('')+
+        '<button class="btn primary ed-big" onclick="edReveal()">'+tr({pt:'Simular e comparar',en:'Simulate and compare'})+'</button><p class="help" id="ed-msg"></p>';
+    } else {
+      if(s.ctl)h+='<div class="field"><label for="ed-ctl">'+tr(s.ctl.l)+' <span id="ed-ctlv">'+s.ctl.v+s.ctl.u+'</span></label><input type="range" id="ed-ctl" min="'+s.ctl.min+'" max="'+s.ctl.max+'" step="'+s.ctl.step+'" value="'+s.ctl.v+'" oninput="edCtl(this.value)"></div><div class="ed-goal" id="ed-goal">'+tr({pt:'Meta',en:'Goal'})+': '+tr(s.gt)+'</div>';
+      h+='<div id="ed-cmp"></div><button class="btn primary ed-big" id="ed-next" onclick="edNext()"'+(s.goal?' disabled':'')+'>'+tr({pt:'Proximo passo',en:'Next step'})+'</button>';
+    }
+  } else h+='<div class="ed-step">'+tr({pt:'Pergunta final',en:'Final question'})+'</div><p class="ed-p">'+tr(P.q)+'</p><textarea id="ed-ans" rows="7" aria-label="'+tr({pt:'Sua resposta',en:'Your answer'})+'" oninput="ED.ans[ED.p]=this.value">'+esc(ED.ans[ED.p]||'')+'</textarea>'+
+      '<button class="btn primary ed-big" onclick="edReport()">'+tr({pt:'Baixar relatorio (.txt)',en:'Download report (.txt)'})+'</button>'+
+      '<button class="btn ed-big" onclick="edMenu()">'+tr({pt:'Outras praticas',en:'Other activities'})+'</button>';
+  B.innerHTML=h+edTable()+'</div>'; if(ED.phase==='see'&&!end)edCompare();
+}
+function edMenu(){ED.p=-1;ENGINE.coupling=true;document.body.classList.remove('veil');engineBadge();edPrat();}
+function edStart(i){ED.p=i;ED.log=ED.log.filter(r=>r.p!==i);edEnter(0);}
+function edEnter(i){
+  ED.i=i;ED.phase='ask';const s=PRATICAS[ED.p].s[i];
+  ENGINE.coupling=!(s&&s.nocoup);engineBadge();
+  document.body.classList.toggle('veil',!!s);
+  if(s)setGeometry(s.g()); edPrat();
+}
+function edReveal(){
+  const s=PRATICAS[ED.p].s[ED.i], pred={};
+  for(const k of s.ask){const v=parseFloat($('ed-'+k).value);
+    if(!isFinite(v)){$('ed-msg').textContent=tr({pt:'Preencha todas as previsoes. Errar faz parte.',en:'Fill in every prediction. Being wrong is part of it.'});return;} pred[k]=v;}
+  ED.pred=pred;ED.phase='see';document.body.classList.remove('veil');edPrat();
+}
+function edCtl(v){const c=PRATICAS[ED.p].s[ED.i].ctl;$('ed-ctlv').textContent=v+c.u;clearTimeout(ctlTimer);ctlTimer=setTimeout(()=>setGeometry(c.g(+v)),120);}
+function edRow(){const s=PRATICAS[ED.p].s[ED.i];return s.ask.map(k=>({p:ED.p,s:ED.i,k,pred:ED.pred[k],calc:Q[k].v(derived)}));}
+const edTab=(rows,st)=>'<table class="ed-t"><tr>'+(st?'<th>'+tr({pt:'Passo',en:'Step'})+'</th>':'')+'<th></th><th>'+tr({pt:'Previsto',en:'Predicted'})+'</th><th>'+tr({pt:'Calculado',en:'Computed'})+'</th></tr>'+
+  rows.map(r=>'<tr>'+(st?'<td>'+(r.p+1)+'.'+(r.s+1)+'</td>':'')+'<td>'+tr(Q[r.k].n)+'</td><td>'+r.pred+'</td><td><b>'+r.calc.toFixed(Q[r.k].k)+'</b></td></tr>').join('')+'</table>';
+function edCompare(){
+  if(!derived||!$('ed-cmp'))return; const s=PRATICAS[ED.p].s[ED.i], ok=!s.goal||s.goal(derived);
+  $('ed-cmp').innerHTML=edTab(edRow());
+  if(s.goal){$('ed-next').disabled=!ok;$('ed-goal').classList.toggle('ok',ok);}
+}
+function edNext(){ED.log.push(...edRow());edEnter(ED.i+1);}
+function edTable(){return ED.log.length?'<div class="ed-lbl" style="margin-top:16px">'+tr({pt:'Registro',en:'Record'})+'</div>'+edTab(ED.log,true):'';}
+function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+function edReport(){
+  const P=PRATICAS[ED.p];let t='Antenna Lab 2\n'+tr(P.t)+'\n'+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC\n\n';
+  P.s.forEach((s,i)=>{t+=tr({pt:'Passo',en:'Step'})+' '+(i+1)+': '+tr(s.t).replace(/<[^>]+>/g,'')+'\n';
+    ED.log.filter(r=>r.p===ED.p&&r.s===i).forEach(r=>{t+='  '+tr(Q[r.k].n)+': '+tr({pt:'previsto',en:'predicted'})+' '+r.pred+', '+tr({pt:'calculado',en:'computed'})+' '+r.calc.toFixed(Q[r.k].k)+'\n';});t+='\n';});
+  download('antenna_lab2_'+tr({pt:'pratica',en:'activity'})+(ED.p+1)+'.txt',t+tr(P.q)+'\n\n'+(ED.ans[ED.p]||'')+'\n');
+}
+
+// ---------- motor aberto ----------
+const FN=['buildModel','pairIntegrals','halfPair','solveMoM','csolve','farfield'], FN0={}; FN.forEach(n=>FN0[n]=window[n]);
+let fnSel='solveMoM', engineEdited=false;
+function engineBadge(){const m=[];if(!ENGINE.coupling)m.push(tr({pt:'ACOPLAMENTO DESLIGADO',en:'COUPLING OFF'}));if(engineEdited)m.push(tr({pt:'MOTOR ALTERADO',en:'ENGINE MODIFIED'}));
+  $('eng-badge').textContent=m.join(' + ');$('eng-badge').style.display=m.length?'inline-block':'none';}
+function edMotor(){
+  $('edu').innerHTML=edHead(tr({pt:'Motor aberto',en:'Open engine'}))+'<div class="panel-body"><p class="ed-p">'+
+    tr({pt:'O motor inteiro e este codigo. Ele divide os fios em pedacos, calcula quanto cada pedaco influencia cada outro (matriz <b>Z</b>) e resolve <b>Z I = V</b>.',en:'This code is the whole engine. It cuts the wires into pieces, computes how much each piece affects every other piece (matrix <b>Z</b>) and solves <b>Z I = V</b>.'})+'</p>'+
+    '<div class="ed-lbl">'+tr({pt:'Matriz |Z| (passe o mouse)',en:'Matrix |Z| (hover)'})+'</div><canvas id="zmat" style="width:100%;aspect-ratio:1;display:block"></canvas><p class="help" id="zmat-t" style="min-height:42px"></p>'+
+    '<label class="ed-chk"><input type="checkbox" id="ed-coup" '+(ENGINE.coupling?'checked':'')+' onchange="ENGINE.coupling=this.checked;engineBadge();runNEC()"> '+tr({pt:'Acoplamento entre fios separados',en:'Coupling between separate wires'})+'</label>'+
+    '<div class="ed-lbl" style="margin-top:14px">'+tr({pt:'Codigo (pode alterar)',en:'Code (you can change it)'})+'</div><div class="chips">'+FN.map(n=>'<span class="chip'+(n===fnSel?' active':'')+'" onclick="fnSel=\''+n+'\';edMotor()">'+n+'</span>').join('')+'</div>'+
+    '<textarea id="ed-code" rows="18" spellcheck="false" aria-label="'+fnSel+'"></textarea><p class="help" id="ed-err" style="color:var(--rose)"></p>'+
+    '<button class="btn primary" onclick="fnApply()">'+tr({pt:'Aplicar',en:'Apply'})+'</button> <button class="btn" onclick="fnRestore()">'+tr({pt:'Restaurar motor',en:'Restore engine'})+'</button></div>';
+  $('ed-code').value=window[fnSel].toString();
+  $('zmat').addEventListener('mousemove',zHover); drawZ();
+}
+function fnApply(){
+  try{const f=(0,eval)('('+$('ed-code').value+')');if(typeof f!=='function')throw new Error('function?');window[fnSel]=f;
+    engineEdited=FN.some(n=>window[n].toString()!==FN0[n].toString());$('ed-err').textContent='';engineBadge();runNEC();
+  }catch(e){$('ed-err').textContent=e.message;}
+}
+function fnRestore(){FN.forEach(n=>window[n]=FN0[n]);engineEdited=false;ENGINE.coupling=true;engineBadge();edMotor();runNEC();}
+const zWire=n=>sol.model.segs[sol.model.basis[n].parts[0].si].wire;
+function drawZ(){
+  const cv=$('zmat');if(!cv||!sol||!sol.Z)return;const N=sol.N,S=cv.clientWidth*(window.devicePixelRatio||1)|0;cv.width=cv.height=S;
+  const g=cv.getContext('2d'),L=sol.Z.map(r=>r.map(z=>Math.log10(Math.hypot(z[0],z[1])+1e-3)));
+  let hi=-9;L.forEach(r=>r.forEach(v=>{if(v>hi)hi=v;}));const c=S/N;
+  g.fillStyle='#04070c';g.fillRect(0,0,S,S);
+  for(let m=0;m<N;m++)for(let n=0;n<N;n++){const t=Math.max(0,1-(hi-L[m][n])/4);g.fillStyle='rgb('+(20+212*t|0)+','+(24+97*t|0)+','+(40+209*t|0)+')';g.fillRect(n*c,m*c,Math.ceil(c),Math.ceil(c));}
+  g.strokeStyle='#38bdf8';g.lineWidth=1.5;g.beginPath();for(let n=1;n<N;n++)if(zWire(n)!==zWire(n-1)){g.moveTo(n*c,0);g.lineTo(n*c,S);g.moveTo(0,n*c);g.lineTo(S,n*c);}g.stroke();
+  $('zmat-t').textContent=N+' \u00d7 '+N+'. '+tr({pt:'Mais claro: influencia maior. Linhas azuis separam os fios.',en:'Brighter: stronger influence. Blue lines separate the wires.'});
+}
+function zHover(e){if(!sol||!sol.Z)return;const r=e.target.getBoundingClientRect(),q=v=>Math.min(sol.N-1,Math.max(0,v*sol.N|0)),n=q((e.clientX-r.left)/r.width),m=q((e.clientY-r.top)/r.height),z=sol.Z[m][n];
+  $('zmat-t').textContent='Z['+(m+1)+','+(n+1)+'] = '+z[0].toFixed(2)+(z[1]<0?' \u2212 j':' + j')+Math.abs(z[1]).toFixed(2)+' \u03a9. '+tr({pt:'Fio',en:'Wire'})+' '+(zWire(n)+1)+' \u2192 '+tr({pt:'fio',en:'wire'})+' '+(zWire(m)+1);}
+
+// ---------- medida real (arquivo .s1p do analisador) ----------
+let MEAS=null;
+function parseS1P(txt){
+  let mult=1e9,fmt='MA',R=50;const P=[];                     // padroes do formato Touchstone
+  txt.split(/\r?\n/).forEach(l=>{l=l.split('!')[0].trim();if(!l)return;
+    if(l[0]==='#'){const t=l.slice(1).toUpperCase().split(/\s+/);t.forEach((x,i)=>{if({HZ:1,KHZ:1,MHZ:1,GHZ:1}[x])mult={HZ:1,KHZ:1e3,MHZ:1e6,GHZ:1e9}[x];if(['RI','MA','DB'].includes(x))fmt=x;if(x==='R'&&t[i+1])R=parseFloat(t[i+1])||50;});return;}
+    const v=l.split(/[\s,]+/).map(Number);if(v.length<3||v.slice(0,3).some(x=>!isFinite(x)))return;
+    let g;if(fmt==='RI')g=[v[1],v[2]];else{const m=fmt==='DB'?Math.pow(10,v[1]/20):v[1];g=[m*Math.cos(v[2]*DEG),m*Math.sin(v[2]*DEG)];}
+    const z=cdiv([1+g[0],g[1]],[1-g[0],-g[1]]);P.push({f:v[0]*mult/1e6,Z:[z[0]*R,z[1]*R]});});
+  if(P.length<2)throw new Error(tr({pt:'Nao achei pontos validos neste arquivo .s1p.',en:'No valid points found in this .s1p file.'}));
+  return P.sort((a,b)=>a.f-b.f);
+}
+function edMed(){
+  let h=edHead(tr({pt:'Medida real',en:'Measurement'}))+'<div class="panel-body"><p class="ed-p">'+tr({pt:'Carregue o arquivo <b>.s1p</b> do NanoVNA ou de outro analisador. A curva medida aparece em amarelo, tracejada, sobre a calculada.',en:'Load the <b>.s1p</b> file from a NanoVNA or another analyzer. The measured curve is drawn dashed, in yellow, over the computed one.'})+'</p>'+
+    '<input type="file" id="ed-s1p" accept=".s1p,.S1P" aria-label=".s1p" onchange="medLoad(this.files[0])"><p class="help" id="ed-merr" style="color:var(--rose)"></p>';
+  if(MEAS){const m=MEAS.P.map(p=>zPack(p.f,p.Z[0],p.Z[1])),b=m.reduce((a,c)=>c.swr<a.swr?c:a),S=computeSweepStats();
+    h+='<table class="ed-t"><tr><th></th><th>'+tr({pt:'Medido',en:'Measured'})+'</th><th>'+tr({pt:'Calculado',en:'Computed'})+'</th></tr><tr><td>min SWR</td><td><b>'+b.swr.toFixed(2)+'</b></td><td>'+(S?S.minSwr.toFixed(2):'--')+'</td></tr><tr><td>f (MHz)</td><td><b>'+b.f.toFixed(2)+'</b></td><td>'+(S?S.fmin.toFixed(2):'--')+'</td></tr></table>'+
+      '<p class="help">'+esc(MEAS.name)+', '+MEAS.P.length+' pts, '+MEAS.P[0].f.toFixed(1)+'-'+MEAS.P[MEAS.P.length-1].f.toFixed(1)+' MHz</p><button class="btn" onclick="MEAS=null;edMed();drawSmith();drawSwrf()">'+tr({pt:'Remover medida',en:'Remove measurement'})+'</button>';}
+  $('edu').innerHTML=h+'</div>';
+}
+function medLoad(file){if(!file)return;file.text().then(t=>{MEAS={name:file.name,P:parseS1P(t)};edMed();if(!sweep)runSweep();else{drawSmith();drawSwrf();}}).catch(e=>{$('ed-merr').textContent=e.message;});}
+function measPath(ctx,toXY,f1,f2){
+  if(!MEAS)return;ctx.save();ctx.beginPath();let on=false;
+  MEAS.P.forEach(p=>{if(p.f<f1||p.f>f2)return;const [x,y]=toXY(zPack(p.f,p.Z[0],p.Z[1]));if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true;}});
+  ctx.setLineDash([5,3]);ctx.strokeStyle='#fbbf24';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+}
+function onSolved(){if(ED.tab==='prat'&&ED.p>=0&&ED.phase==='see')edCompare();if(ED.tab==='motor')drawZ();}
+
+// ---------- ingles: traduz os textos fixos e os que aparecem depois ----------
+const EN={'Frequencia':'Frequency','Ganho':'Gain','Resolver':'Solve','Modelo':'Model','FIOS / FONTE / SOLO':'WIRES / SOURCE / GROUND','Modelos Prontos':'Ready-made models','Dipolo \u03bb/2':'\u03bb/2 dipole','2 elementos':'2 elements','Monopolo \u03bb/4':'\u03bb/4 monopole','Plano de terra':'Ground plane','Dipolo /solo':'Dipole over ground',
+'Motor proprio de':'Purpose-built','Metodo dos Momentos':'Method of Moments','(EFIE de fio fino, base rooftop). Resolve a corrente em cada segmento e deriva Zin, SWR, ganho e diagrama. Complementa o Lab 1 (modelos analiticos).':'engine (thin-wire EFIE, rooftop basis). It solves the current on every segment and derives Zin, SWR, gain and pattern. Complements Lab 1 (analytical models).',
+'Frequencia & Solo':'Frequency & ground','Unidade':'Unit','metros':'meters','Solo':'Ground','Espaco Livre':'Free space','Solo Perfeito (PEC, imagens)':'Perfect ground (PEC, images)','Geometria dos Fios':'Wire geometry','+ Adicionar Fio':'+ Add wire','Coordenadas dos extremos (X1,Y1,Z1)\u2192(X2,Y2,Z2), raio do condutor':'End coordinates (X1,Y1,Z1)\u2192(X2,Y2,Z2), conductor radius',', e n. de segmentos. Para acoplar (Yagi) use varios fios. Dica: ~10-20 seg por \u03bb/2. Papel:':', and number of segments. Use several wires for coupled elements (Yagi). Tip: about 10 to 20 segments per \u03bb/2. Role:',
+'deduz pela fonte e pelo feixe; force Acionado/Refletor/Diretor para travar o rotulo (Acionado tambem move a fonte para o centro do fio).':'is inferred from the source and the beam; choose Driven/Reflector/Director to fix the label (Driven also moves the source to the middle of the wire).','Fonte (Excitacao)':'Source (excitation)','Gap de tensao 1 V no no mais proximo deste ponto. Em juncao de 3 ou mais fios, a fonte fica em serie com o primeiro deles na lista; no solo PEC, entre o solo e o fio:':'1 V gap at the node nearest to this point. At a junction of three or more wires the source is in series with the first one in the list; on PEC ground, between ground and wire:',
+'Desenhar Geometria':'Draw geometry','Plano':'Plane','livre':'free','Desenhar':'Draw','Fonte':'Source','Novo fio':'New wire','Desfazer':'Undo','Limpar':'Clear','2D: clique p/ criar nos (encaixa em nos existentes - azul). 3D: arraste (botao esq.) p/ girar, scroll p/ zoom, clique p/ criar no no plano escolhido. "Novo fio" (ou botao direito) levanta a caneta. Arraste a barra abaixo p/ aumentar o display.':'2D: click to create nodes (snaps to existing nodes, in blue). 3D: drag to rotate, scroll to zoom, click to create a node on the chosen plane. "New wire" (or right click) lifts the pen. Drag the bar below to enlarge this view.',
+'Geometria & Corrente / Padrao 3D':'Geometry & current / 3D pattern','Fios':'Wires','Padrao':'Pattern','Ambos':'Both','Diagrama 2D':'2D pattern','Azimute':'Azimuth','Elevacao':'Elevation','Distribuicao de Corrente':'Current distribution','|I| por fio':'|I| per wire','Carta de Smith':'Smith chart','Varrer':'Sweep','SWR \u00d7 Freq':'SWR \u00d7 freq','Resultados':'Results','AGUARDANDO':'WAITING','Impedancia & Casamento':'Impedance & matching','R (resistencia)':'R (resistance)','X (reatancia)':'X (reactance)','Radiacao':'Radiation','Ganho (dBi)':'Gain (dBi)','Ganho (dBd)':'Gain (dBd)','HPBW Azimute':'HPBW azimuth','HPBW Elevacao':'HPBW elevation','Angulo de partida':'Takeoff angle','Solucao MoM':'MoM solution','Segmentos':'Segments','Incognitas (N)':'Unknowns (N)','Ganho medio (AGT)':'Average gain (AGT)','Convergencia (malha \u00d72)':'Convergence (mesh \u00d72)','Tempo de solve':'Solve time',
+'Solo PEC reformula o diagrama/ganho por imagens (e a impedancia de antenas elevadas). Verticais podem ser alimentadas na base (z = 0): o contato com o solo e resolvido pela imagem. Motor validado contra o NEC-2 em 20 antenas (pasta validation do repositorio).':'PEC ground changes pattern, gain and impedance through images. Verticals can be fed at the base (z = 0). Engine validated against NEC-2 on 20 antennas (validation folder of the repository).',
+'CALCULANDO':'SOLVING','RESOLVIDO':'SOLVED','ERRO':'ERROR','RESOLVENDO MoM':'SOLVING MoM','ATIVO':'ACTIVE','Papel':'Role','Acionado':'Driven','Refletor':'Reflector','Diretor':'Director','ACIONADO':'DRIVEN','REFLETOR':'REFLECTOR','DIRETOR':'DIRECTOR','PARASITA':'PARASITIC','ACIONADO *':'DRIVEN *','REFLETOR *':'REFLECTOR *','DIRETOR *':'DIRECTOR *','Fonte aqui':'Source here','fio grosso':'thick wire','malha grande':'large mesh','varrendo...':'sweeping...','Azimute (corte H)':'Azimuth (H cut)','Elevacao (corte V)':'Elevation (V cut)','fonte':'source','clique: define f central':'click: set center f','Rode "Varrer" na Carta de Smith p/ tracar SWR(f), R/X(f) e RL(f)':'Press "Sweep" in the Smith chart to plot SWR(f), R/X(f) and RL(f)','Papeis:':'Roles:'};
+const ENr=[[/Fio #/g,'Wire #'],[/Raio r/g,'Radius r'],[/^Varrendo /,'Sweeping '],[/grade /g,'grid '],[/ponto atual/g,'current point'],[/\|I\| ao longo dos fios \(mA\/V\) . pico/g,'|I| along the wires (mA/V), peak'],[/SWR>2 em toda a faixa/g,'SWR>2 over the whole range'],[/^Papeis: ?/,'Roles: '],[/(\d) acionados?/,'$1 driven'],[/(\d) refletor(es)?/,'$1 reflector'],[/(\d) diretor(es)?/,'$1 director'],[/ACION\b/g,'DRIV'],[/REFLET?\b/g,'REFL'],[/ a (?=\d)/g,' to '],
+[/^Atencao: /,'Warning: '],[/ha fio abaixo do solo \(z < 0\)/,'there is a wire below ground (z < 0)'],[/ponta de fio encosta no meio de outro sem coincidir com um no: nao ha contato eletrico/,'a wire end touches the middle of another without meeting a node: there is no electrical contact'],[/segmento maior que \u03bb\/10: aumente Nseg/,'segment longer than \u03bb/10: use more segments'],[/segmento curto demais para o raio/,'segment too short for the radius'],[/Sem incognitas: cada fio precisa de ao menos 2 segmentos e um no interno\./,'No unknowns: each wire needs at least two segments and an inner node.'],[/no solo/g,'on ground']];
+const ENt={'Arraste p/ ajustar (duplo clique restaura)':'Drag to resize (double click restores)','Arraste para aumentar/diminuir o display':'Drag to resize','Faixa da varredura em torno da freq central':'Sweep range around the center frequency','Varre a frequencia (geometria fisica fixa) e traca o locus de Zin':'Sweeps frequency (fixed physical geometry) and plots Zin','Exporta a varredura (f, R, X, SWR, RL) em CSV':'Exports the sweep (f, R, X, SWR, RL) as CSV','Pausar rotacao':'Pause rotation','Girar':'Rotate','Quanto a impedancia muda ao dobrar o numero de segmentos. Acima de 5%, aumente Nseg':'Change in impedance when the number of segments is doubled. Above 5%, use more segments','Potencia irradiada / potencia de entrada. Em antena sem perdas deve ser 1. Confere o balanco de energia do calculo, mas nao mede o erro da malha: para isso use a convergencia':'Radiated power / input power. It should be 1 for a lossless antenna. It checks the energy balance of the solution, not the mesh error: use convergence for that'};
+function toEN(s){const k=s.replace(/\s+/g,' ').trim();if(!k)return s;if(EN[k])return s.replace(s.trim(),EN[k]);let o=s;ENr.forEach(([a,b])=>{o=o.replace(a,b);});return o;}
+function i18nInit(){
+  $('lang-btn').textContent=LANG==='en'?'PT':'EN';
+  if(LANG!=='en')return; document.documentElement.lang='en';
+  const walk=n=>{if(n.nodeType===3){if(n.parentElement&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName))return;const v=toEN(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
+    else if(n.nodeType===1){if(n.title&&ENt[n.title])n.title=ENt[n.title];if(n.dataset&&n.dataset.tip)n.dataset.tip='Free space, or perfect ground (PEC) by image theory. It affects the pattern (lobes, takeoff angle) and the impedance.';if(n.id!=='edu')n.childNodes.forEach(walk);}};
+  walk(document.body);
+  new MutationObserver(ms=>ms.forEach(m=>{if(m.target.nodeType===3)walk(m.target);m.addedNodes.forEach(n=>{if(!n.parentElement||!n.parentElement.closest('#edu'))walk(n);});})).observe(document.body,{childList:true,subtree:true,characterData:true});
+  const ft=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){return ft.call(this,toEN(String(s)),...a);};
+}
+function switchLang(){const u=new URL(location.href);if(LANG==='en')u.searchParams.delete('lang');else u.searchParams.set('lang','en');location.href=u.href;}
+
 function init(){
+  i18nInit(); if(LANG==='en'){$('b-prat').textContent='Activities';$('b-motor').textContent='Open engine';$('b-med').textContent='Measurement';}
   init3D();
   geoCanvasInit();
   vizResizerInit();
