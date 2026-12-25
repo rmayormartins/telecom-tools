@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Optical Lab — Laboratório de Comunicações Ópticas</title>
+<title>Optical Lab - Laboratório de Comunicações Ópticas</title>
 <meta name="description" content="Laboratório interativo de comunicações ópticas: link budget completo, tipos de fibra (SMF/MMF/POF), amplificadores (EDFA/SOA/Raman), WDM, dispersão, BER, OSNR, diagrama de olho e análise completa." />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,7 @@
   --orange: #f97316;
   --teal: #2dd4bf;
 
-  /* optical accent — indigo laser */
+  /* optical accent - indigo laser */
   --opt: #818cf8;
   --opt-bright: #a5b4fc;
   --opt-soft: #3730a340;
@@ -445,13 +445,13 @@ footer .ts{color:var(--text-3);}
         </div>
         <div class="field-row">
           <div class="field">
-            <label>Largura Espectral <span class="tip" data-tip="Largura de linha do laser em nm. DFB ~0.1nm, FP ~2nm, LED ~40-80nm. Afeta dispersao cromatica.">i</span></label>
-            <input type="number" id="tx-linewidth" value="0.1" step="0.01" min="0.001" max="100" />
+            <label>Largura Espectral <span class="tip" data-tip="Largura rms da fonte em nm, sem contar a modulacao (somada pelo modelo). EML ou modulador externo: ~0.001. DFB com modulacao direta (chirp): ~0.1. FP: ~2. LED: ~40.">i</span></label>
+            <input type="number" id="tx-linewidth" value="0.001" step="0.001" min="0.0001" max="100" />
             <div class="help">nm</div>
           </div>
           <div class="field">
             <label>Taxa de Bits</label>
-            <select id="tx-bitrate">
+            <select id="tx-bitrate" onchange="onDetectorChange()">
               <option value="0.155">155 Mbps (OC-3)</option>
               <option value="0.622">622 Mbps (OC-12)</option>
               <option value="1.25">1.25 Gbps (GbE)</option>
@@ -468,7 +468,7 @@ footer .ts{color:var(--text-3);}
         </div>
         <div class="field">
           <label>Modulacao</label>
-          <select id="tx-modulation">
+          <select id="tx-modulation" onchange="onModulationChange()">
             <option value="ook" selected>OOK (On-Off Keying / NRZ)</option>
             <option value="pam4">PAM4</option>
             <option value="dpsk">DPSK</option>
@@ -526,7 +526,7 @@ footer .ts{color:var(--text-3);}
         <div class="field-row">
           <div class="field">
             <label>Dispersao Cromatica <span class="tip" data-tip="Alargamento de pulso devido a variacao do indice de refracao com lambda. SMF @1550nm: ~17 ps/(nm.km). Zero em ~1310nm.">i</span></label>
-            <input type="number" id="fiber-dispersion" value="17" step="0.1" min="-20" max="30" />
+            <input type="number" id="fiber-dispersion" value="17" step="0.1" min="-400" max="30" />
             <div class="help">ps/(nm&middot;km)</div>
           </div>
           <div class="field">
@@ -534,6 +534,11 @@ footer .ts{color:var(--text-3);}
             <input type="number" id="fiber-pmd" value="0.04" step="0.01" min="0" max="2" />
             <div class="help">ps/&radic;km</div>
           </div>
+        </div>
+        <div class="field">
+          <label>Compensacao de Dispersao <span class="tip" data-tip="Percentual da dispersao cromatica acumulada que e compensado por DCF ou grade de Bragg. Em formatos coerentes o DSP compensa tudo automaticamente.">i</span></label>
+          <input type="number" id="disp-comp" value="0" step="5" min="0" max="100" />
+          <div class="help">% (DCF / FBG)</div>
         </div>
         <div id="fiber-desc" class="info-box">
           <strong>SMF-28 (G.652.D):</strong> Fibra monomodo padrao com zero de dispersao em ~1310 nm. Atenuacao de ~0.2 dB/km em 1550 nm. Nucleo 8.2 &mu;m, casca 125 &mu;m. Padrao universal para telecomunicacoes.
@@ -672,8 +677,8 @@ footer .ts{color:var(--text-3);}
               <div class="help">dBm</div>
             </div>
             <div class="field">
-              <label>Qtd. Amplificadores</label>
-              <input type="number" id="amp-qty" value="1" min="1" max="20" />
+              <label>Qtd. Amplificadores <span class="tip" data-tip="In-line, SOA e Raman: a fibra e dividida em N lances iguais, com um amplificador ao fim de cada lance. Booster e pre-amp: sempre 1.">i</span></label>
+              <input type="number" id="amp-qty" value="1" min="1" max="200" />
             </div>
           </div>
           <div id="amp-desc" class="info-box ok"></div>
@@ -690,7 +695,7 @@ footer .ts{color:var(--text-3);}
       <div class="section-body">
         <div class="field">
           <label>Fotodetector <span class="tip" data-tip="PIN: simples, rapido, sensibilidade moderada. APD: ganho interno (M~10-100), melhor sensibilidade (~10dB), mais caro. Coh: deteccao coerente para formatos avancados.">i</span></label>
-          <select id="rx-detector" onchange="onDetectorChange()">
+          <select id="rx-detector" onchange="onDetectorSelect()">
             <option value="pin" selected>PIN Photodiode</option>
             <option value="apd">APD (Avalanche Photodiode)</option>
             <option value="coherent">Receptor Coerente (ICR)</option>
@@ -717,10 +722,10 @@ footer .ts{color:var(--text-3);}
           <label>FEC (Forward Error Correction)</label>
           <select id="rx-fec">
             <option value="0">Sem FEC</option>
-            <option value="5.6" selected>RS(255,239) — Ganho ~5.6 dB</option>
-            <option value="8.3">EFEC — Ganho ~8.3 dB</option>
-            <option value="10.5">SD-FEC — Ganho ~10.5 dB</option>
-            <option value="12.5">OFEC — Ganho ~12.5 dB</option>
+            <option value="5.6" selected>RS(255,239) - Ganho ~5.6 dB</option>
+            <option value="8.3">EFEC - Ganho ~8.3 dB</option>
+            <option value="10.5">SD-FEC - Ganho ~10.5 dB</option>
+            <option value="11.1">OFEC - Ganho ~11.1 dB</option>
           </select>
         </div>
         <div id="rx-desc" class="info-box">
@@ -798,7 +803,7 @@ footer .ts{color:var(--text-3);}
     <div class="viz-cell">
       <div class="card-header">
         <h3>Diagrama de Olho</h3>
-        <span class="meta" id="eye-meta">NRZ — 10 Gbps</span>
+        <span class="meta" id="eye-meta">NRZ - 10 Gbps</span>
       </div>
       <div class="card-body">
         <canvas id="eyeDiagram"></canvas>
@@ -807,7 +812,7 @@ footer .ts{color:var(--text-3);}
     <div class="viz-cell">
       <div class="card-header">
         <h3>Atenuacao x Comprimento de Onda</h3>
-        <span class="meta">Silica Dopada</span>
+        <span class="meta" id="att-meta">Fibra selecionada</span>
       </div>
       <div class="card-body">
         <canvas id="attenuationChart"></canvas>
@@ -857,6 +862,7 @@ footer .ts{color:var(--text-3);}
         <div class="kv"><span class="k">Potencia RX Estimada</span><span class="v acc" id="r-prx">--<span class="unit">dBm</span></span></div>
         <div class="kv"><span class="k">Sensibilidade RX</span><span class="v" id="r-sens">--<span class="unit">dBm</span></span></div>
         <div class="kv"><span class="k">Ganho FEC</span><span class="v good" id="r-fec-gain">--<span class="unit">dB</span></span></div>
+        <div class="kv"><span class="k">Penalidade Dispersao</span><span class="v" id="r-disp-pen">--<span class="unit">dB</span></span></div>
         <div class="kv"><span class="k">Budget Disponivel</span><span class="v" id="r-budget">--<span class="unit">dB</span></span></div>
         <div class="kv"><span class="k">Margem Seguranca</span><span class="v" id="r-safety">--<span class="unit">dB</span></span></div>
       </div>
@@ -870,8 +876,9 @@ footer .ts{color:var(--text-3);}
       </div>
       <div class="section-body">
         <div class="kv"><span class="k">Dispersao Cromatica Total</span><span class="v" id="r-cd-total">--<span class="unit">ps/nm</span></span></div>
-        <div class="kv"><span class="k">Alargamento de Pulso (CD)</span><span class="v" id="r-cd-broadening">--<span class="unit">ps</span></span></div>
-        <div class="kv"><span class="k">Limite CD (sem comp.)</span><span class="v" id="r-cd-limit">--<span class="unit">km</span></span></div>
+        <div class="kv"><span class="k">Dispersao Residual</span><span class="v" id="r-cd-res">--<span class="unit">ps/nm</span></span></div>
+        <div class="kv"><span class="k">Espalhamento de Pulso (rms)</span><span class="v" id="r-cd-broadening">--<span class="unit">ps</span></span></div>
+        <div class="kv"><span class="k">Limite por Dispersao</span><span class="v" id="r-cd-limit">--<span class="unit">km</span></span></div>
         <div class="kv"><span class="k">PMD Total</span><span class="v" id="r-pmd-total">--<span class="unit">ps</span></span></div>
         <div class="kv"><span class="k">Limite PMD</span><span class="v" id="r-pmd-limit">--<span class="unit">km</span></span></div>
         <div class="kv"><span class="k">Fator Limitante</span><span class="v" id="r-limiting">--</span></div>
@@ -905,7 +912,7 @@ footer .ts{color:var(--text-3);}
         <div class="kv"><span class="k">Capacidade por Canal</span><span class="v opt" id="r-ch-cap">--</span></div>
         <div class="kv"><span class="k">Canais WDM</span><span class="v" id="r-wdm-ch">1</span></div>
         <div class="kv"><span class="k">Capacidade Agregada</span><span class="v opt" id="r-total-cap">--</span></div>
-        <div class="kv"><span class="k">Alcance Max (Power)</span><span class="v" id="r-max-reach-pwr">--<span class="unit">km</span></span></div>
+        <div class="kv"><span class="k">Alcance Max (Potencia/OSNR)</span><span class="v" id="r-max-reach-pwr">--<span class="unit">km</span></span></div>
         <div class="kv"><span class="k">Alcance Max (Disp.)</span><span class="v" id="r-max-reach-disp">--<span class="unit">km</span></span></div>
         <div class="kv"><span class="k">Eficiencia Espectral</span><span class="v" id="r-spectral-eff">--<span class="unit">b/s/Hz</span></span></div>
       </div>
@@ -980,27 +987,27 @@ function updatePassiveTotals() {
 
 // ==================== FIBER DATABASE ====================
 const FIBER_DB = {
-  'smf28':  { itu:'G.652.D', core:'8.2', clad:'125', na:'0.14', modes:'Monomodo', bend:'30', cutoff:'1260', att1310:0.35, att1550:0.2, disp1310:0, disp1550:17, pmd:0.04, desc:'<strong>SMF-28 (G.652.D):</strong> Fibra monomodo padrao. Zero de dispersao ~1310nm. Atenuacao 0.2 dB/km @1550nm. Referencia universal para telecom.' },
-  'g652a': { itu:'G.652.A', core:'8.3', clad:'125', na:'0.14', modes:'Monomodo', bend:'30', cutoff:'1260', att1310:0.35, att1550:0.22, disp1310:0, disp1550:17, pmd:0.1, desc:'<strong>G.652.A:</strong> Monomodo convencional, PMD mais alto que G.652.D. Adequada para taxas ate 2.5 Gbps.' },
-  'g653':  { itu:'G.653', core:'7.8', clad:'125', na:'0.13', modes:'Monomodo', bend:'30', cutoff:'1270', att1310:0.35, att1550:0.22, disp1310:-12, disp1550:0, pmd:0.04, desc:'<strong>G.653 (DSF):</strong> Zero de dispersao deslocado para 1550nm. Otima para canal unico, mas problematica para WDM (FWM). Descontinuada em novas instalacoes.' },
-  'g655':  { itu:'G.655', core:'8.0', clad:'125', na:'0.13', modes:'Monomodo', bend:'30', cutoff:'1260', att1310:0.35, att1550:0.21, disp1310:-8, disp1550:4.5, pmd:0.04, desc:'<strong>G.655 (NZDSF):</strong> Dispersao deslocada nao-zero (2-6 ps/nm.km @1550nm). Reduz FWM em DWDM, mantendo dispersao baixa para longas distancias.' },
-  'g657a': { itu:'G.657.A', core:'8.2', clad:'125', na:'0.14', modes:'Monomodo', bend:'10', cutoff:'1260', att1310:0.35, att1550:0.2, disp1310:0, disp1550:17, pmd:0.04, desc:'<strong>G.657.A (Bend Insensitive):</strong> Compativel com G.652.D mas com raio de curvatura minimo de 10mm. Ideal para FTTH e instalacoes internas.' },
-  'g654':  { itu:'G.654', core:'9.5', clad:'125', na:'0.13', modes:'Monomodo', bend:'30', cutoff:'1530', att1310:0.4, att1550:0.17, disp1310:0, disp1550:18, pmd:0.04, desc:'<strong>G.654:</strong> Cutoff deslocado para 1530nm. Atenuacao ultra-baixa (~0.17 dB/km @1550nm). Projetada para cabos submarinos e ultra-long-haul.' },
-  'om1':   { itu:'OM1', core:'62.5', clad:'125', na:'0.275', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att1550:1.0, disp1310:0, disp1550:0, pmd:0, desc:'<strong>OM1 (62.5/125):</strong> Multimodo legacy. BW 200 MHz.km @850nm. Suporta GbE ate 275m. Praticamente descontinuada.' },
-  'om2':   { itu:'OM2', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att1550:1.0, disp1310:0, disp1550:0, pmd:0, desc:'<strong>OM2 (50/125):</strong> Multimodo. BW 500 MHz.km @850nm. GbE ate 550m, 10GbE ate 82m.' },
-  'om3':   { itu:'OM3', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att1550:1.0, disp1310:0, disp1550:0, pmd:0, desc:'<strong>OM3 (50/125 Laser-Optimized):</strong> BW 2000 MHz.km @850nm. 10GbE ate 300m, 40/100GbE ate 100m. Padrao para data centers.' },
-  'om4':   { itu:'OM4', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att1550:1.0, disp1310:0, disp1550:0, pmd:0, desc:'<strong>OM4 (50/125 Extended):</strong> BW 4700 MHz.km @850nm. 10GbE ate 550m, 40/100GbE ate 150m.' },
-  'om5':   { itu:'OM5', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att1550:1.0, disp1310:0, disp1550:0, pmd:0, desc:'<strong>OM5 (50/125 Wideband):</strong> Suporte a SWDM (850-953nm). BW 4700 MHz.km @850nm + 2470 MHz.km @953nm. 400GbE via SWDM.' },
-  'pof':   { itu:'POF', core:'980', clad:'1000', na:'0.5', modes:'Multimodo', bend:'25', cutoff:'--', att1310:150, att1550:200, disp1310:0, disp1550:0, pmd:0, desc:'<strong>POF (Fibra Plastica):</strong> Nucleo PMMA 980um. Alta atenuacao (~150 dB/km). Facil manuseio, conectorizacao sem ferramentas especiais. Alcance <100m @650nm.' },
+  'smf28':  { itu:'G.652.D', core:'8.2', clad:'125', na:'0.14', modes:'Monomodo', bend:'30', cutoff:'1260', att1310:0.35, att1550:0.2, oh:0.02, l0:1313, s0:0.09044, pmd:0.04, desc:'<strong>SMF-28 (G.652.D):</strong> Fibra monomodo padrao. Zero de dispersao ~1310nm. Atenuacao 0.2 dB/km @1550nm. Referencia universal para telecom.' },
+  'g652a': { itu:'G.652.A', core:'8.3', clad:'125', na:'0.14', modes:'Monomodo', bend:'30', cutoff:'1260', att1310:0.35, att1550:0.22, oh:1.5, l0:1313, s0:0.09044, pmd:0.1, desc:'<strong>G.652.A:</strong> Monomodo convencional, PMD mais alto que G.652.D. Adequada para taxas ate 2.5 Gbps.' },
+  'g653':  { itu:'G.653', core:'7.8', clad:'125', na:'0.13', modes:'Monomodo', bend:'30', cutoff:'1270', att1310:0.35, att1550:0.22, oh:0.8, l0:1550, s0:0.085, pmd:0.04, desc:'<strong>G.653 (DSF):</strong> Zero de dispersao deslocado para 1550nm. Otima para canal unico, mas problematica para WDM (FWM). Descontinuada em novas instalacoes.' },
+  'g655':  { itu:'G.655', core:'8.0', clad:'125', na:'0.13', modes:'Monomodo', bend:'30', cutoff:'1260', att1310:0.35, att1550:0.21, oh:0.5, l0:1450, s0:0.045, linear:true, pmd:0.04, desc:'<strong>G.655 (NZDSF):</strong> Dispersao deslocada nao-zero (2-6 ps/nm.km @1550nm). Reduz FWM em DWDM, mantendo dispersao baixa para longas distancias.' },
+  'g657a': { itu:'G.657.A', core:'8.2', clad:'125', na:'0.14', modes:'Monomodo', bend:'10', cutoff:'1260', att1310:0.35, att1550:0.2, oh:0.02, l0:1313, s0:0.09044, pmd:0.04, desc:'<strong>G.657.A (Bend Insensitive):</strong> Compativel com G.652.D mas com raio de curvatura minimo de 10mm. Ideal para FTTH e instalacoes internas.' },
+  'g654':  { itu:'G.654', core:'9.5', clad:'125', na:'0.13', modes:'Monomodo', bend:'30', cutoff:'1530', att1310:0.30, att1550:0.17, oh:0.3, l0:1300, s0:0.09194, pmd:0.04, desc:'<strong>G.654:</strong> Cutoff deslocado para 1530nm. Atenuacao ultra-baixa (~0.17 dB/km @1550nm). Projetada para cabos submarinos e ultra-long-haul.' },
+  'om1':   { itu:'OM1', core:'62.5', clad:'125', na:'0.275', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att850:3.0, oh:0.5, l0:1313, s0:0.09044, bw850:200, bw1310:500, pmd:0, desc:'<strong>OM1 (62.5/125):</strong> Multimodo legacy. BW 200 MHz.km @850nm. Suporta GbE ate 275m. Praticamente descontinuada.' },
+  'om2':   { itu:'OM2', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att850:3.0, oh:0.5, l0:1313, s0:0.09044, bw850:500, bw1310:500, pmd:0, desc:'<strong>OM2 (50/125):</strong> Multimodo. BW 500 MHz.km @850nm. GbE ate 550m, 10GbE ate 82m.' },
+  'om3':   { itu:'OM3', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att850:2.5, oh:0.5, l0:1313, s0:0.09044, bw850:2000, bw1310:500, pmd:0, desc:'<strong>OM3 (50/125 Laser-Optimized):</strong> BW 2000 MHz.km @850nm. 10GbE ate 300m, 40/100GbE ate 100m. Padrao para data centers.' },
+  'om4':   { itu:'OM4', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att850:2.5, oh:0.5, l0:1313, s0:0.09044, bw850:4700, bw1310:500, pmd:0, desc:'<strong>OM4 (50/125 Extended):</strong> BW 4700 MHz.km @850nm. 10GbE ate 550m, 40/100GbE ate 150m.' },
+  'om5':   { itu:'OM5', core:'50', clad:'125', na:'0.2', modes:'Multimodo', bend:'25', cutoff:'--', att1310:0.6, att850:2.5, oh:0.5, l0:1313, s0:0.09044, bw850:4700, bw1310:500, pmd:0, desc:'<strong>OM5 (50/125 Wideband):</strong> Suporte a SWDM (850-953nm). BW 4700 MHz.km @850nm + 2470 MHz.km @953nm. 400GbE via SWDM.' },
+  'pof':   { itu:'POF', core:'980', clad:'1000', na:'0.5', modes:'Multimodo', bend:'25', cutoff:'--', att650:150, d650:-300, bw850:4, bw1310:4, pmd:0, desc:'<strong>POF (Fibra Plastica):</strong> Nucleo PMMA 980um. Alta atenuacao (~150 dB/km). Facil manuseio, conectorizacao sem ferramentas especiais. Alcance <100m @650nm.' },
 };
 
 const SOURCE_DB = {
-  'dfb':     { desc:'<strong>DFB Laser:</strong> Fonte monomodo com feedback distribuido. Largura espectral ultrafina (~0.1 nm), alta potencia e estabilidade. Padrao para telecomunicacoes de longa distancia e DWDM.' },
-  'eml':     { desc:'<strong>EML:</strong> Laser DFB + modulador eletro-absorcao integrado. Chirp controlado, ideal para 10-25G em medias/longas distancias. Menor chirp que modulacao direta.' },
-  'fp':      { desc:'<strong>Laser FP (Fabry-Perot):</strong> Multimodo longitudinal (~2nm linewidth). Menor custo, adequado para curtas distancias e baixas taxas onde dispersao nao e critica.' },
-  'vcsel':   { desc:'<strong>VCSEL:</strong> Emissao pela superficie, baixo custo, baixo consumo. Tipicamente 850nm com MMF. Padrao para interconexoes em data centers ate 400m.' },
-  'led':     { desc:'<strong>LED:</strong> Fonte incoerente, largura espectral ampla (40-80nm). Baixa potencia (-20 a -10 dBm). Uso em curtas distancias e POF. Longa vida util.' },
-  'tunable': { desc:'<strong>Laser Sintonizavel:</strong> Comprimento de onda ajustavel sobre a banda C ou L. Essencial para DWDM reconfiguravel e ROADM. Linewidth ~100kHz para coerente.' },
+  'dfb':     { width:0.1, desc:'<strong>DFB Laser:</strong> Fonte monomodo com feedback distribuido. Largura espectral ultrafina (~0.1 nm), alta potencia e estabilidade. Padrao para telecomunicacoes de longa distancia e DWDM.' },
+  'eml':     { width:0.001, desc:'<strong>EML:</strong> Laser DFB + modulador eletro-absorcao integrado. Chirp controlado, ideal para 10-25G em medias/longas distancias. Menor chirp que modulacao direta.' },
+  'fp':      { width:2, desc:'<strong>Laser FP (Fabry-Perot):</strong> Multimodo longitudinal (~2nm linewidth). Menor custo, adequado para curtas distancias e baixas taxas onde dispersao nao e critica.' },
+  'vcsel':   { width:0.4, desc:'<strong>VCSEL:</strong> Emissao pela superficie, baixo custo, baixo consumo. Tipicamente 850nm com MMF. Padrao para interconexoes em data centers ate 400m.' },
+  'led':     { width:40, desc:'<strong>LED:</strong> Fonte incoerente, largura espectral ampla (40-80nm). Baixa potencia (-20 a -10 dBm). Uso em curtas distancias e POF. Longa vida util.' },
+  'tunable': { width:0.001, desc:'<strong>Laser Sintonizavel:</strong> Comprimento de onda ajustavel sobre a banda C ou L. Essencial para DWDM reconfiguravel e ROADM. Linewidth ~100kHz para coerente.' },
 };
 
 const DETECTOR_DB = {
@@ -1011,18 +1018,18 @@ const DETECTOR_DB = {
 
 // ==================== PRESET SCENARIOS ====================
 function loadPreset(name) {
-  const chip = event.target;
-  setChipActive(document.getElementById('preset-chips'), chip);
+  const box = document.getElementById('preset-chips');
+  setChipActive(box, box.querySelector('[onclick*="' + name + '"]'));
 
   const presets = {
-    'metro':      { src:'dfb', wl:'1550', power:3, linewidth:0.1, bitrate:'10', mod:'ook', fiber:'smf28', length:80, att:0.2, disp:17, pmd:0.04, sfq:4, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'lc', splitter:'0', margin:3, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-18, over:-3, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
-    'longhaul':   { src:'eml', wl:'1550', power:6, linewidth:0.05, bitrate:'10', mod:'ook', fiber:'g655', length:600, att:0.21, disp:4.5, pmd:0.04, sfq:30, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'lc', splitter:'0', margin:3, amp:'edfa-inline', ampGain:25, ampNF:5.5, ampPsat:17, ampQty:4, det:'apd', sens:-28, over:-5, connTX:0.5, connRX:0.5, fec:'8.3', wdm:'dwdm', wdmCh:40, wdmSp:'0.8', wdmMux:5, wdmDemux:5 },
-    'access':     { src:'dfb', wl:'1310', power:0, linewidth:0.5, bitrate:'1.25', mod:'ook', fiber:'smf28', length:20, att:0.35, disp:0, pmd:0.04, sfq:2, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'scapc', splitter:'0', margin:3, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-24, over:-3, connTX:0.5, connRX:0.5, fec:'0', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
-    'gpon':       { src:'dfb', wl:'1490', power:5, linewidth:0.5, bitrate:'2.488', mod:'ook', fiber:'g657a', length:20, att:0.22, disp:12, pmd:0.04, sfq:3, sfl:0.05, smq:0, sml:0.3, cq:6, cl:0.25, ctype:'scapc', splitter:'17.5', margin:3, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'apd', sens:-28, over:-5, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
-    'datacenter': { src:'vcsel', wl:'850', power:-2, linewidth:0.6, bitrate:'25', mod:'ook', fiber:'om4', length:0.3, att:2.5, disp:0, pmd:0, sfq:0, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.35, ctype:'mtp', splitter:'0', margin:2, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-14, over:0, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
-    'submarine':  { src:'tunable', wl:'1550', power:1, linewidth:0.01, bitrate:'100', mod:'qpsk', fiber:'g654', length:5000, att:0.17, disp:18, pmd:0.04, sfq:100, sfl:0.03, smq:0, sml:0.3, cq:2, cl:0.2, ctype:'lcapc', splitter:'0', margin:3, amp:'edfa-inline', ampGain:20, ampNF:4.5, ampPsat:17, ampQty:50, det:'coherent', sens:-32, over:-8, connTX:0.3, connRX:0.3, fec:'12.5', wdm:'dwdm', wdmCh:80, wdmSp:'0.4', wdmMux:5, wdmDemux:5 },
-    'dwdm':       { src:'tunable', wl:'1550', power:0, linewidth:0.05, bitrate:'10', mod:'ook', fiber:'smf28', length:200, att:0.2, disp:17, pmd:0.04, sfq:10, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'lc', splitter:'0', margin:3, amp:'edfa-booster', ampGain:20, ampNF:5, ampPsat:20, ampQty:1, det:'apd', sens:-28, over:-5, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'dwdm', wdmCh:40, wdmSp:'0.8', wdmMux:5, wdmDemux:5 },
-    'pof':        { src:'led', wl:'650', power:-10, linewidth:40, bitrate:'0.155', mod:'ook', fiber:'pof', length:0.05, att:150, disp:0, pmd:0, sfq:0, sfl:0.05, smq:0, sml:0.3, cq:2, cl:1.0, ctype:'st', splitter:'0', margin:2, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-20, over:-3, connTX:1.0, connRX:1.0, fec:'0', wdm:'none', wdmCh:1, wdmSp:'20', wdmMux:4, wdmDemux:4 },
+    'metro':      { src:'eml', wl:'1550', power:3, linewidth:0.001, bitrate:'10', mod:'ook', fiber:'smf28', length:80, comp:0, sfq:4, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'lc', splitter:'0', margin:3, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-18, over:-3, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
+    'longhaul':   { src:'eml', wl:'1550', power:6, linewidth:0.001, bitrate:'10', mod:'ook', fiber:'g655', length:600, comp:90, sfq:30, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'lc', splitter:'0', margin:3, amp:'edfa-inline', ampGain:25, ampNF:5.5, ampPsat:17, ampQty:6, det:'pin', sens:-18, over:-3, connTX:0.5, connRX:0.5, fec:'8.3', wdm:'dwdm', wdmCh:40, wdmSp:'0.8', wdmMux:5, wdmDemux:5 },
+    'access':     { src:'dfb', wl:'1310', power:0, linewidth:0.1, bitrate:'1.25', mod:'ook', fiber:'smf28', length:20, comp:0, sfq:2, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'scapc', splitter:'0', margin:3, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-24, over:-3, connTX:0.5, connRX:0.5, fec:'0', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
+    'gpon':       { src:'dfb', wl:'1490', power:5, linewidth:0.1, bitrate:'2.488', mod:'ook', fiber:'g657a', length:20, comp:0, sfq:3, sfl:0.05, smq:0, sml:0.3, cq:6, cl:0.25, ctype:'scapc', splitter:'17.5', margin:3, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'apd', sens:-28, over:-5, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
+    'datacenter': { src:'vcsel', wl:'850', power:-2, linewidth:0.4, bitrate:'25', mod:'ook', fiber:'om4', length:0.1, comp:0, sfq:0, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.35, ctype:'mtp', splitter:'0', margin:2, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-14, over:0, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'none', wdmCh:1, wdmSp:'0.8', wdmMux:4, wdmDemux:4 },
+    'submarine':  { src:'tunable', wl:'1550', power:1, linewidth:0.001, bitrate:'100', mod:'qpsk', fiber:'g654', length:5000, comp:0, sfq:100, sfl:0.03, smq:0, sml:0.3, cq:2, cl:0.2, ctype:'lcapc', splitter:'0', margin:3, amp:'edfa-inline', ampGain:20, ampNF:4.5, ampPsat:17, ampQty:50, det:'coherent', sens:-32, over:0, connTX:0.3, connRX:0.3, fec:'11.1', wdm:'dwdm', wdmCh:80, wdmSp:'0.4', wdmMux:5, wdmDemux:5 },
+    'dwdm':       { src:'tunable', wl:'1550', power:0, linewidth:0.001, bitrate:'10', mod:'ook', fiber:'smf28', length:200, comp:90, sfq:10, sfl:0.05, smq:0, sml:0.3, cq:4, cl:0.3, ctype:'lc', splitter:'0', margin:3, amp:'edfa-inline', ampGain:20, ampNF:5, ampPsat:17, ampQty:2, det:'pin', sens:-18, over:-3, connTX:0.5, connRX:0.5, fec:'5.6', wdm:'dwdm', wdmCh:40, wdmSp:'0.8', wdmMux:5, wdmDemux:5 },
+    'pof':        { src:'led', wl:'650', power:-5, linewidth:40, bitrate:'0.155', mod:'ook', fiber:'pof', length:0.03, comp:0, sfq:0, sfl:0.05, smq:0, sml:0.3, cq:2, cl:1.0, ctype:'st', splitter:'0', margin:2, amp:'none', ampGain:20, ampNF:5, ampPsat:17, ampQty:1, det:'pin', sens:-20, over:-3, connTX:1.0, connRX:1.0, fec:'0', wdm:'none', wdmCh:1, wdmSp:'20', wdmMux:4, wdmDemux:4 },
   };
 
   const p = presets[name];
@@ -1038,9 +1045,7 @@ function loadPreset(name) {
 
   document.getElementById('fiber-type').value = p.fiber;
   document.getElementById('fiber-length').value = p.length;
-  document.getElementById('fiber-attenuation').value = p.att;
-  document.getElementById('fiber-dispersion').value = p.disp;
-  document.getElementById('fiber-pmd').value = p.pmd;
+  document.getElementById('disp-comp').value = p.comp;
 
   document.getElementById('splice-fusion-qty').value = p.sfq;
   document.getElementById('splice-fusion-loss').value = p.sfl;
@@ -1075,6 +1080,9 @@ function loadPreset(name) {
   onAmpChange();
   onDetectorChange();
   onWdmChange();
+  // valores proprios do cenario, que os handlers acima trocariam pelos padroes
+  document.getElementById('tx-linewidth').value = p.linewidth;
+  document.getElementById('rx-sensitivity').value = p.sens;
   updatePassiveTotals();
   runCalculation();
 }
@@ -1083,7 +1091,7 @@ function loadPreset(name) {
 function onSourceChange() {
   const src = document.getElementById('tx-source').value;
   const info = SOURCE_DB[src];
-  if (info) document.getElementById('tx-desc').innerHTML = info.desc;
+  if (info) { document.getElementById('tx-desc').innerHTML = info.desc; document.getElementById('tx-linewidth').value = info.width; }
 }
 
 function onFiberChange() {
@@ -1091,13 +1099,12 @@ function onFiberChange() {
   const f = FIBER_DB[ft];
   if (!f) return;
   const wl = +document.getElementById('tx-wavelength').value;
-  if (wl <= 1350) {
-    document.getElementById('fiber-attenuation').value = f.att1310;
-    document.getElementById('fiber-dispersion').value = f.disp1310;
-  } else {
-    document.getElementById('fiber-attenuation').value = f.att1550;
-    document.getElementById('fiber-dispersion').value = f.disp1550;
+  if ((ft === 'pof') !== (wl === 650)) {               // PMMA so na janela visivel; silica fora dela
+    document.getElementById('tx-wavelength').value = ft === 'pof' ? '650' : f.att850 ? '850' : '1550';
   }
+  const w = +document.getElementById('tx-wavelength').value;
+  document.getElementById('fiber-attenuation').value = +fiberAttenuation(ft, w).toFixed(3);
+  document.getElementById('fiber-dispersion').value = +fiberDispersion(ft, w).toFixed(2);
   document.getElementById('fiber-pmd').value = f.pmd;
   document.getElementById('fiber-desc').innerHTML = f.desc;
 
@@ -1120,6 +1127,7 @@ function onAmpChange() {
     params.style.display = 'none';
   } else {
     params.style.display = 'block';
+    document.getElementById('amp-qty').disabled = t === 'edfa-booster' || t === 'edfa-preamp';  // sempre 1
     const descEl = document.getElementById('amp-desc');
     const descs = {
       'edfa-booster': '<strong>EDFA Booster:</strong> Posicionado apos o TX para aumentar potencia de lancamento. Ganho tipico 15-25 dB. Banda C (1530-1565nm) ou L (1565-1625nm).',
@@ -1138,9 +1146,21 @@ function onDetectorChange() {
   if (info) document.getElementById('rx-desc').innerHTML = info.desc;
   // update default sensitivity
   const br = +document.getElementById('tx-bitrate').value;
-  if (d === 'apd') document.getElementById('rx-sensitivity').value = br >= 10 ? -28 : -34;
-  else if (d === 'coherent') document.getElementById('rx-sensitivity').value = br >= 100 ? -32 : -36;
-  else document.getElementById('rx-sensitivity').value = br >= 10 ? -18 : -24;
+  // referencia a 10 Gbps (coerente: 100 Gbps), escalada com a taxa: +10 dB por decada
+  const ref = { pin: [-18, 10], apd: [-28, 10], coherent: [-32, 100] }[d];
+  document.getElementById('rx-sensitivity').value = (ref[0] + 10 * Math.log10(br / ref[1])).toFixed(1);
+}
+
+function onDetectorSelect() {
+  const coh = document.getElementById('rx-detector').value === 'coherent', mod = document.getElementById('tx-modulation');
+  if (coh !== ['qpsk', '16qam'].includes(mod.value)) mod.value = coh ? 'qpsk' : 'ook';
+  onDetectorChange();
+}
+
+// Formatos coerentes exigem receptor coerente, e vice-versa
+function onModulationChange() {
+  const coh = ['qpsk', '16qam'].includes(document.getElementById('tx-modulation').value), det = document.getElementById('rx-detector');
+  if (coh !== (det.value === 'coherent')) { det.value = coh ? 'coherent' : 'pin'; onDetectorChange(); }
 }
 
 function onWdmChange() {
@@ -1163,263 +1183,280 @@ function onWdmChange() {
   }
 }
 
-// ==================== MAIN CALCULATION ====================
-function runCalculation() {
-  const txPower = +document.getElementById('tx-power').value;
-  const txConnLoss = +document.getElementById('tx-connector-loss').value;
-  const wl = +document.getElementById('tx-wavelength').value;
-  const bitrate = +document.getElementById('tx-bitrate').value;
-  const linewidth = +document.getElementById('tx-linewidth').value;
-  const mod = document.getElementById('tx-modulation').value;
+// ==================== MODELO FISICO (funcoes puras, sem DOM) ====================
+const BREF = 12.5e9;               // banda de referencia da OSNR (0,1 nm em 1550 nm)
+const EPS_1DB = 0.306;             // espalhamento/periodo de simbolo para 1 dB de penalidade
+const EPS_2DB = 0.491;             // idem para 2 dB (limite adotado)
+const Q_TARGET = 6;                // BER = 1e-9
+const BITS_SYM = { ook: 1, pam4: 2, dpsk: 1, qpsk: 4, '16qam': 8 };
+const SPACING_GHZ = { '20': 2500, '0.8': 100, '0.4': 50, '0.2': 25, '0.1': 12.5 };
+const dB = x => 10 * Math.log10(x);
+const lin = x => Math.pow(10, x / 10);
 
-  const fiberLen = +document.getElementById('fiber-length').value;
-  const fiberAtt = +document.getElementById('fiber-attenuation').value;
-  const fiberDisp = +document.getElementById('fiber-dispersion').value;
-  const fiberPMD = +document.getElementById('fiber-pmd').value;
+// Absorcao infravermelha da silica (dB/km), w em nm
+function irAbs(w) { return 7.81e11 * Math.exp(-48480 / w); }
 
-  const sfTotal = (+document.getElementById('splice-fusion-qty').value) * (+document.getElementById('splice-fusion-loss').value);
-  const smTotal = (+document.getElementById('splice-mech-qty').value) * (+document.getElementById('splice-mech-loss').value);
-  const connTotal = (+document.getElementById('connector-qty').value) * (+document.getElementById('connector-loss').value);
-  const splitterLoss = +document.getElementById('splitter-ratio').value;
-  const sysMarg = +document.getElementById('system-margin').value;
-
-  const ampType = document.getElementById('amp-type').value;
-  const ampGain = +document.getElementById('amp-gain').value;
-  const ampNF = +document.getElementById('amp-nf').value;
-  const ampQty = +document.getElementById('amp-qty').value;
-
-  const rxSens = +document.getElementById('rx-sensitivity').value;
-  const rxOver = +document.getElementById('rx-overload').value;
-  const rxConnLoss = +document.getElementById('rx-connector-loss').value;
-  const fecGain = +document.getElementById('rx-fec').value;
-
-  const wdmType = document.getElementById('wdm-type').value;
-  const wdmCh = wdmType !== 'none' ? +document.getElementById('wdm-channels').value : 1;
-  const wdmMuxLoss = wdmType !== 'none' ? +document.getElementById('wdm-mux-loss').value : 0;
-  const wdmDemuxLoss = wdmType !== 'none' ? +document.getElementById('wdm-demux-loss').value : 0;
-
-  // === POWER BUDGET ===
-  const fiberLoss = fiberLen * fiberAtt;
-  const spliceLoss = sfTotal + smTotal;
-  const totalAmpGain = ampType !== 'none' ? ampGain * ampQty : 0;
-
-  const totalLoss = fiberLoss + spliceLoss + connTotal + txConnLoss + rxConnLoss + splitterLoss + wdmMuxLoss + wdmDemuxLoss;
-  const pRx = txPower - totalLoss + totalAmpGain;
-  const effectiveSens = rxSens - fecGain;
-  const margin = pRx - effectiveSens - sysMarg;
-  const budget = txPower - effectiveSens;
-
-  // === DISPERSION ===
-  const cdTotal = Math.abs(fiberDisp) * fiberLen; // ps/nm
-  const cdBroadening = cdTotal * linewidth; // ps
-  const bitPeriod = 1e3 / bitrate; // ps (bitrate in Gbps)
-  let cdLimitKm = Infinity;
-  if (Math.abs(fiberDisp) > 0 && linewidth > 0) {
-    const maxBroadening = bitPeriod * 0.25; // 25% rule
-    cdLimitKm = maxBroadening / (Math.abs(fiberDisp) * linewidth);
-  }
-
-  const pmdTotal = fiberPMD * Math.sqrt(fiberLen); // ps
-  let pmdLimitKm = Infinity;
-  if (fiberPMD > 0) {
-    const maxPMD = bitPeriod * 0.1; // 10% rule
-    pmdLimitKm = (maxPMD / fiberPMD) ** 2;
-  }
-
-  // === MAX REACH (power) ===
-  const fixedLoss = spliceLoss + connTotal + txConnLoss + rxConnLoss + splitterLoss + wdmMuxLoss + wdmDemuxLoss + sysMarg;
-  const maxReachPwr = fiberAtt > 0 ? (txPower + totalAmpGain - effectiveSens - fixedLoss) / fiberAtt : Infinity;
-
-  // === OSNR estimate (amplified) ===
-  let osnr = Infinity;
-  let osnrReq = 14; // default for OOK
-  if (mod === 'pam4') osnrReq = 22;
-  if (mod === 'dpsk') osnrReq = 11;
-  if (mod === 'qpsk') osnrReq = 12;
-  if (mod === '16qam') osnrReq = 18;
-
-  if (ampType !== 'none' && ampQty > 0) {
-    // P_ASE per amp in 0.1nm bandwidth
-    const freq = C / (wl * 1e-9);
-    const nsp = Math.pow(10, ampNF / 10) / 2;
-    const g = Math.pow(10, ampGain / 10);
-    const pasePerAmp = 2 * nsp * H * freq * (g - 1) * 12.5e9; // ref bandwidth 0.1nm ~ 12.5GHz at 1550
-    const totalPase = pasePerAmp * ampQty;
-    const pSig = Math.pow(10, (pRx) / 10) * 1e-3; // W
-    if (totalPase > 0 && pSig > 0) {
-      osnr = 10 * Math.log10(pSig / totalPase);
-    }
-  }
-
-  // === Q-factor and BER ===
-  let qFactor, ber;
-  if (osnr < Infinity && ampType !== 'none') {
-    const osnrLin = Math.pow(10, osnr / 10);
-    qFactor = Math.sqrt(2 * osnrLin);
-    ber = 0.5 * erfc(qFactor / Math.sqrt(2));
-  } else {
-    // estimate from margin
-    if (margin > 0) {
-      qFactor = 6 + margin * 0.5; // rough estimate
-      ber = 0.5 * erfc(qFactor / Math.sqrt(2));
-    } else {
-      qFactor = Math.max(0, 6 + margin * 0.8);
-      ber = 0.5 * erfc(qFactor / Math.sqrt(2));
-    }
-  }
-  const berFEC = fecGain > 0 ? Math.max(ber * Math.pow(10, -fecGain / 3), 1e-15) : ber;
-
-  // === Spectral efficiency ===
-  const modBitsPerSymbol = { 'ook': 1, 'pam4': 2, 'dpsk': 1, 'qpsk': 4, '16qam': 8 };
-  const specEff = modBitsPerSymbol[mod] || 1;
-
-  // === Capacity ===
-  const chCap = bitrate;
-  const totalCap = chCap * wdmCh;
-
-  // === Limiting factor ===
-  let limiting = 'Potencia';
-  if (cdLimitKm < fiberLen && cdLimitKm < pmdLimitKm) limiting = 'Dispersao Cromatica';
-  else if (pmdLimitKm < fiberLen) limiting = 'PMD';
-
-  // ==================== UPDATE UI ====================
-  // Header
-  const ft = document.getElementById('fiber-type').value;
-  document.getElementById('hdr-fiber').textContent = document.getElementById('fiber-type').selectedOptions[0].text.split(' ')[0];
-  document.getElementById('hdr-lambda').innerHTML = wl + '<span class="unit">nm</span>';
-  document.getElementById('hdr-dist').innerHTML = fiberLen + '<span class="unit">km</span>';
-  document.getElementById('hdr-margin').innerHTML = margin.toFixed(1) + '<span class="unit">dB</span>';
-  document.getElementById('hdr-status').textContent = margin >= 0 ? 'LINK OK' : 'NO LINK';
-  document.getElementById('hdr-status').style.color = margin >= 0 ? 'var(--phos)' : 'var(--rose)';
-
-  // Link status
-  const dot = document.getElementById('link-dot');
-  const statusEl = document.getElementById('r-link-status');
-  if (margin >= 3) {
-    dot.className = 'live-dot'; statusEl.textContent = 'LINK ATIVO'; statusEl.className = 'v good';
-  } else if (margin >= 0) {
-    dot.className = 'live-dot standby'; statusEl.textContent = 'MARGINAL'; statusEl.className = 'v warn';
-  } else {
-    dot.className = 'live-dot off'; statusEl.textContent = 'SEM LINK'; statusEl.className = 'v bad';
-  }
-
-  const marginEl = document.getElementById('r-margin');
-  marginEl.innerHTML = margin.toFixed(2) + '<span class="unit">dB</span>';
-  marginEl.className = 'v ' + (margin >= 3 ? 'good' : margin >= 0 ? 'warn' : 'bad');
-
-  // margin gauge
-  const mgp = Math.max(0, Math.min(100, (margin + 10) / 30 * 100));
-  document.getElementById('margin-fill').style.width = mgp + '%';
-  document.getElementById('margin-fill').className = 'gauge-fill ' + (margin >= 3 ? 'good' : margin >= 0 ? 'warn' : 'bad');
-  document.getElementById('margin-label').textContent = margin.toFixed(1) + ' dB';
-
-  // verdict
-  const vEl = document.getElementById('r-verdict');
-  if (margin >= 6) { vEl.textContent = 'EXCELENTE'; vEl.className = 'v good'; }
-  else if (margin >= 3) { vEl.textContent = 'BOM'; vEl.className = 'v good'; }
-  else if (margin >= 0) { vEl.textContent = 'MARGINAL — Risco de falha'; vEl.className = 'v warn'; }
-  else { vEl.textContent = 'INVIAVEL — Aumentar potencia ou reduzir perdas'; vEl.className = 'v bad'; }
-
-  // Power budget
-  document.getElementById('r-ptx').innerHTML = txPower.toFixed(1) + '<span class="unit">dBm</span>';
-  document.getElementById('r-fiber-loss').innerHTML = fiberLoss.toFixed(2) + '<span class="unit">dB</span>';
-  document.getElementById('r-splice-loss').innerHTML = spliceLoss.toFixed(2) + '<span class="unit">dB</span>';
-  document.getElementById('r-conn-loss').innerHTML = (connTotal + txConnLoss + rxConnLoss).toFixed(2) + '<span class="unit">dB</span>';
-  document.getElementById('r-splitter-loss').innerHTML = splitterLoss.toFixed(1) + '<span class="unit">dB</span>';
-  document.getElementById('r-wdm-loss').innerHTML = (wdmMuxLoss + wdmDemuxLoss).toFixed(1) + '<span class="unit">dB</span>';
-  document.getElementById('r-amp-gain').innerHTML = (totalAmpGain > 0 ? '+' : '') + totalAmpGain.toFixed(1) + '<span class="unit">dB</span>';
-  document.getElementById('r-total-loss').innerHTML = totalLoss.toFixed(2) + '<span class="unit">dB</span>';
-  document.getElementById('r-prx').innerHTML = pRx.toFixed(2) + '<span class="unit">dBm</span>';
-  const prxClass = pRx > rxOver ? 'bad' : pRx > rxSens ? 'good' : 'bad';
-  document.getElementById('r-prx').className = 'v ' + prxClass;
-  document.getElementById('r-sens').innerHTML = rxSens.toFixed(1) + '<span class="unit">dBm</span>';
-  document.getElementById('r-fec-gain').innerHTML = '+' + fecGain + '<span class="unit">dB</span>';
-  document.getElementById('r-budget').innerHTML = budget.toFixed(1) + '<span class="unit">dB</span>';
-  document.getElementById('r-safety').innerHTML = sysMarg.toFixed(1) + '<span class="unit">dB</span>';
-
-  // Dispersion
-  document.getElementById('r-cd-total').innerHTML = cdTotal.toFixed(1) + '<span class="unit">ps/nm</span>';
-  document.getElementById('r-cd-broadening').innerHTML = cdBroadening.toFixed(2) + '<span class="unit">ps</span>';
-  const cdLimitStr = cdLimitKm >= 1e6 ? '∞' : cdLimitKm.toFixed(0);
-  document.getElementById('r-cd-limit').innerHTML = cdLimitStr + '<span class="unit">km</span>';
-  document.getElementById('r-cd-limit').className = 'v ' + (cdLimitKm >= fiberLen ? 'good' : 'bad');
-  document.getElementById('r-pmd-total').innerHTML = pmdTotal.toFixed(3) + '<span class="unit">ps</span>';
-  const pmdLimitStr = pmdLimitKm >= 1e6 ? '∞' : pmdLimitKm.toFixed(0);
-  document.getElementById('r-pmd-limit').innerHTML = pmdLimitStr + '<span class="unit">km</span>';
-  document.getElementById('r-pmd-limit').className = 'v ' + (pmdLimitKm >= fiberLen ? 'good' : 'bad');
-  document.getElementById('r-limiting').textContent = limiting;
-  document.getElementById('r-limiting').className = 'v ' + (limiting === 'Potencia' ? 'acc' : 'warn');
-
-  const dispInfoEl = document.getElementById('disp-info');
-  if (cdBroadening > bitPeriod * 0.25) {
-    dispInfoEl.className = 'info-box bad-box';
-    dispInfoEl.innerHTML = '<strong>Atencao:</strong> Alargamento de pulso (' + cdBroadening.toFixed(1) + ' ps) excede 25% do periodo de bit (' + bitPeriod.toFixed(1) + ' ps). Necessaria compensacao de dispersao (DCF ou DSP).';
-  } else {
-    dispInfoEl.className = 'info-box ok';
-    dispInfoEl.innerHTML = 'Dispersao dentro dos limites. Alargamento: ' + cdBroadening.toFixed(2) + ' ps vs periodo de bit: ' + bitPeriod.toFixed(1) + ' ps (' + (cdBroadening/bitPeriod*100).toFixed(1) + '%).';
-  }
-
-  // Quality
-  document.getElementById('r-osnr').innerHTML = (osnr < 100 ? osnr.toFixed(1) : '--') + '<span class="unit">dB</span>';
-  document.getElementById('r-osnr').className = 'v ' + (osnr >= osnrReq ? 'good' : 'bad');
-  document.getElementById('r-osnr-req').innerHTML = osnrReq.toFixed(1) + '<span class="unit">dB</span>';
-  document.getElementById('r-qfactor').textContent = qFactor.toFixed(2);
-  document.getElementById('r-qfactor').className = 'v ' + (qFactor >= 6 ? 'good' : qFactor >= 4 ? 'warn' : 'bad');
-  document.getElementById('r-ber').textContent = ber < 1e-15 ? '< 10⁻¹⁵' : ber.toExponential(2);
-  document.getElementById('r-ber').className = 'v ' + (ber < 1e-9 ? 'good' : ber < 1e-3 ? 'warn' : 'bad');
-  document.getElementById('r-ber-fec').textContent = berFEC < 1e-15 ? '< 10⁻¹⁵' : berFEC.toExponential(2);
-  document.getElementById('r-ber-fec').className = 'v ' + (berFEC < 1e-12 ? 'good' : 'warn');
-
-  const qualInfoEl = document.getElementById('quality-info');
-  if (qFactor >= 7) {
-    qualInfoEl.className = 'info-box ok';
-    qualInfoEl.innerHTML = 'Qualidade excelente. Q=' + qFactor.toFixed(1) + ' garante BER muito baixo com margem confortavel.';
-  } else if (qFactor >= 6) {
-    qualInfoEl.className = 'info-box';
-    qualInfoEl.innerHTML = 'Qualidade adequada. Q=' + qFactor.toFixed(1) + ' atende BER 10⁻⁹ com margem minima.';
-  } else {
-    qualInfoEl.className = 'info-box bad-box';
-    qualInfoEl.innerHTML = 'Qualidade insuficiente. Q=' + qFactor.toFixed(1) + ' nao atende BER 10⁻⁹ sem FEC robusto.';
-  }
-
-  // Capacity
-  let capStr = chCap >= 1000 ? (chCap/1000).toFixed(1) + ' Tbps' : chCap + ' Gbps';
-  document.getElementById('r-ch-cap').textContent = capStr;
-  document.getElementById('r-wdm-ch').textContent = wdmCh;
-  let totalCapStr = totalCap >= 1000 ? (totalCap/1000).toFixed(1) + ' Tbps' : totalCap + ' Gbps';
-  document.getElementById('r-total-cap').textContent = totalCapStr;
-  document.getElementById('r-max-reach-pwr').innerHTML = (maxReachPwr >= 0 ? maxReachPwr.toFixed(0) : '0') + '<span class="unit">km</span>';
-  document.getElementById('r-max-reach-disp').innerHTML = (cdLimitKm >= 1e6 ? '∞' : cdLimitKm.toFixed(0)) + '<span class="unit">km</span>';
-  document.getElementById('r-spectral-eff').innerHTML = specEff.toFixed(1) + '<span class="unit">b/s/Hz</span>';
-
-  // Update time
-  const now = new Date();
-  document.getElementById('result-time').textContent = now.toLocaleTimeString();
-  document.getElementById('footer-ts').textContent = now.getFullYear();
-
-  // Draw visualizations
-  drawLinkDiagram(txPower, fiberLoss, spliceLoss, connTotal + txConnLoss + rxConnLoss, splitterLoss, totalAmpGain, wdmMuxLoss + wdmDemuxLoss, pRx, rxSens, margin, ampType, wdmType);
-  drawEyeDiagram(margin, cdBroadening, bitPeriod, mod);
-  drawAttenuationChart(wl);
-
-  // Update eye meta
-  const modNames = {'ook':'NRZ','pam4':'PAM4','dpsk':'DPSK','qpsk':'DP-QPSK','16qam':'DP-16QAM'};
-  document.getElementById('eye-meta').textContent = (modNames[mod]||'NRZ') + ' — ' + bitrate + ' Gbps';
-  document.getElementById('link-diagram-meta').textContent = 'TX → ' + fiberLen + 'km → RX | ' + (margin>=0?'+':'') + margin.toFixed(1) + ' dB';
+// Atenuacao espectral: Rayleigh A/w^4 + constante B + infravermelho + pico OH em 1383 nm.
+// A e B sao ajustados para passar pelos dois valores nominais de cada fibra.
+function fiberAttenuation(ft, w) {
+  const f = FIBER_DB[ft];
+  if (ft === 'pof') return f.att650;
+  const r = x => Math.pow(1000 / x, 4);
+  const w1 = f.att850 ? 850 : 1310, a1 = f.att850 || f.att1310;
+  const w2 = f.att850 ? 1310 : 1550, a2 = f.att850 ? f.att1310 : f.att1550;
+  const A = ((a1 - irAbs(w1)) - (a2 - irAbs(w2))) / (r(w1) - r(w2));
+  const B = a1 - irAbs(w1) - A * r(w1);
+  return A * r(w) + B + irAbs(w) + f.oh * Math.exp(-Math.pow((w - 1383) / 15, 2));
 }
 
-// ==================== ERFC approximation ====================
+// Dispersao cromatica D(w) em ps/(nm.km)
+function fiberDispersion(ft, w) {
+  const f = FIBER_DB[ft];
+  if (ft === 'pof') return f.d650;
+  if (f.linear) return f.s0 * (w - f.l0);
+  return f.s0 / 4 * (w - Math.pow(f.l0, 4) / Math.pow(w, 3));
+}
+
+// erfc com erro relativo < 1,2e-7 em toda a faixa (Numerical Recipes)
 function erfc(x) {
-  if (x >= 6) return 0;
-  if (x <= -6) return 2;
-  const t = 1 / (1 + 0.3275911 * Math.abs(x));
-  const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
-  const val = poly * Math.exp(-x * x);
-  return x >= 0 ? val : 2 - val;
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+    t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+function berFromQ(q, mod) {
+  const k = (mod === 'pam4' || mod === '16qam') ? 0.75 : 1;
+  return Math.min(0.5, k * 0.5 * erfc(q / Math.SQRT2));
+}
+
+// Fator Q limitado por ruido ASE. osnr linear em 12,5 GHz, rs em baud.
+function qFromOsnr(osnr, rs, mod) {
+  if (mod === 'qpsk' || mod === '16qam') {
+    const snr = osnr * BREF / rs;                       // por simbolo e polarizacao
+    return Math.sqrt(mod === 'qpsk' ? snr : snr / 5);
+  }
+  const bo = 2 * rs, be = 0.7 * rs;                     // filtros optico e eletrico
+  const o = osnr * BREF / bo * (mod === 'dpsk' ? 2 : 1); // DPSK balanceado: 3 dB
+  const q = 2 * o * Math.sqrt(bo / be) / (1 + Math.sqrt(1 + 4 * o));
+  return mod === 'pam4' ? q / 3 : q;
+}
+
+function dispersionState(p, L) {
+  const rs = p.bitrate / BITS_SYM[p.mod];               // Gbaud
+  const T = 1000 / rs;                                  // ps
+  const coherent = p.mod === 'qpsk' || p.mod === '16qam';
+  const total = p.disp * L;                             // ps/nm
+  const residual = coherent ? 0 : Math.abs(total) * (1 - p.comp / 100);
+  const eSrc = residual * p.linewidth / T;              // largura da fonte
+  // largura imposta pela propria modulacao: B.w.sqrt(|D|L / 2.pi.c)
+  const eMod = rs * 1e9 * p.wl * 1e-9 * Math.sqrt(residual * 1e-3 / (2 * Math.PI * C));
+  const eModal = p.modalBw ? 0.187 * rs * 1000 * L / p.modalBw : 0;  // modalBw em MHz.km
+  const eps = Math.hypot(eSrc, eMod, eModal);
+  const b = Math.log(2) / Math.log(EPS_2DB / EPS_1DB);
+  const penalty = Math.min(20, Math.pow(eps / EPS_1DB, b));
+  const pmd = p.pmd * Math.sqrt(L);
+  return { rs, T, coherent, total, residual, eps, eChrom: Math.hypot(eSrc, eMod), eModal, spread: eps * T, penalty,
+    pmd, cdOk: eps <= EPS_2DB, pmdOk: coherent || pmd <= 0.1 * T };
+}
+
+// Percorre o enlace do TX ao RX, propagando sinal e ASE juntos.
+function simulateLink(p, L) {
+  const d = dispersionState(p, L);
+  let sig = p.ptx, ase = 0, x = 0, gainTotal = 0, saturated = false;
+  const stages = [{ x: 0, p: sig, label: 'TX' }];
+  const lose = (loss, nx, label) => { sig -= loss; ase *= lin(-loss); x = nx; stages.push({ x, p: sig, label: label || '' }); };
+  const edfa = p.amp.indexOf('edfa') === 0;
+  const outOfBand = edfa && (p.wl < 1530 || p.wl > 1625);
+  const nu = C / (p.wl * 1e-9), F = lin(p.nf);
+  const amplify = (label) => {
+    const avail = p.psat - dB(p.ch) - sig;              // Psat dividida entre os canais
+    let g = outOfBand ? 0 : Math.min(p.gain, avail);
+    if (g < p.gain && !outOfBand) saturated = true;
+    g = Math.max(0, g);
+    sig += g; gainTotal += g;
+    ase = ase * lin(g) + (g > 0 ? H * nu * BREF * (F * lin(g) - 1) : 0);
+    stages.push({ x, p: sig, label, amp: true });
+  };
+  const single = p.amp === 'edfa-booster' || p.amp === 'edfa-preamp';
+  const nInline = p.amp === 'none' || single ? 0 : p.nAmp;
+
+  lose(p.connTX, 0.05);
+  if (p.wdm !== 'none') lose(p.mux, 0.10, 'MUX');
+  if (p.amp === 'edfa-booster') amplify('EDFA');
+  const launch = sig;
+  const x0 = x, x1 = p.wdm !== 'none' ? 0.85 : 0.90, spans = Math.max(1, nInline);   // um amplificador ao fim de cada lance
+  const spanLoss = (L * p.att + p.splice + p.conn) / spans;
+  let peak = launch;
+  for (let i = 1; i <= spans; i++) {
+    lose(spanLoss, x0 + (x1 - x0) * i / spans);
+    if (nInline) { amplify(p.amp === 'raman' ? 'RAMAN' : p.amp === 'soa' ? 'SOA' : 'EDFA'); if (i < spans) peak = Math.max(peak, sig); }
+  }
+  if (p.splitter > 0) lose(p.splitter, x + 0.02, 'SPLIT');
+  if (p.amp === 'edfa-preamp') amplify('EDFA');
+  if (p.wdm !== 'none') lose(p.demux, 0.94, 'DEMUX');
+  lose(p.connRX, 1, 'RX');
+
+  const osnr = ase > 0 ? lin(sig) * 1e-3 / ase : Infinity;
+  const slope = d.coherent ? 20 : 10;                   // Q ~ sqrt(P) coerente, Q ~ P direta
+  const qOf = pen => {
+    const qTh = Q_TARGET * Math.pow(10, (sig - pen - p.sens) / slope);
+    const qAse = osnr === Infinity ? Infinity : qFromOsnr(osnr * lin(-pen), d.rs * 1e9, p.mod);
+    return 1 / Math.sqrt(1 / (qTh * qTh) + 1 / (qAse * qAse));
+  };
+  const q = qOf(d.penalty), qNoDisp = qOf(0);
+  const fecQ = Math.pow(10, p.fec / 20);                // ganho de codigo aplicado ao Q
+  const fecOpt = p.fec * slope / 20;                    // o mesmo ganho em dB opticos
+  const sensEff = p.sens - fecOpt;
+  const osnrReq = p.osnrReq === undefined ? requiredOsnr(p) : p.osnrReq;
+  // a margem e a menor entre a de potencia e a de OSNR (enlaces amplificados)
+  const margin = Math.min(sig - sensEff, osnr === Infinity ? Infinity : dB(osnr) - osnrReq) - d.penalty - p.margin;
+  const loss = p.ptx + gainTotal - sig;
+  return { L, d, stages, prx: sig, loss, gainTotal, saturated, outOfBand, launch, peak, osnr, q, qNoDisp, qPost: q * fecQ,
+    ber: berFromQ(q, p.mod), berFec: berFromQ(q * fecQ, p.mod), fecOpt, sensEff, margin,
+    overload: sig > p.over,
+    aseLimited: osnr !== Infinity && qFromOsnr(osnr, d.rs * 1e9, p.mod) < Q_TARGET * Math.pow(10, (sig - p.sens) / slope),
+    noiseOk: q * fecQ >= Q_TARGET, noiseOkNoDisp: qNoDisp * fecQ >= Q_TARGET && margin + d.penalty >= 0 };
+}
+
+function requiredOsnr(p) {
+  const rs = p.bitrate / BITS_SYM[p.mod] * 1e9, need = Q_TARGET / Math.pow(10, p.fec / 20);
+  let lo = -20, hi = 80;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; qFromOsnr(lin(m), rs, p.mod) >= need ? hi = m : lo = m; }
+  return hi;
+}
+// Maior comprimento que ainda satisfaz a condicao ok(L)
+function maxReach(ok) {
+  if (!ok(0.001)) return 0;
+  let lo = 0.001, hi = 1e5;
+  if (ok(hi)) return Infinity;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; ok(m) ? lo = m : hi = m; }
+  return lo;
+}
+
+// ==================== LEITURA DOS CAMPOS ====================
+function readInputs() {
+  const n = id => +document.getElementById(id).value, s = id => document.getElementById(id).value;
+  const wdm = s('wdm-type'), on = wdm !== 'none', wl = n('tx-wavelength'), f = FIBER_DB[s('fiber-type')];
+  return {
+    ptx: n('tx-power'), connTX: n('tx-connector-loss'), wl, bitrate: n('tx-bitrate'), linewidth: n('tx-linewidth'), mod: s('tx-modulation'),
+    ft: s('fiber-type'), len: n('fiber-length'), att: n('fiber-attenuation'), disp: n('fiber-dispersion'), pmd: n('fiber-pmd'), comp: n('disp-comp'),
+    cutoff: +f.cutoff || 0,
+    modalBw: f.bw850 ? (wl < 1100 ? f.bw850 : f.bw1310) : 0,
+    splice: n('splice-fusion-qty') * n('splice-fusion-loss') + n('splice-mech-qty') * n('splice-mech-loss'),
+    conn: n('connector-qty') * n('connector-loss'), splitter: n('splitter-ratio'), margin: n('system-margin'),
+    amp: s('amp-type'), gain: n('amp-gain'), nf: n('amp-nf'), psat: n('amp-psat'), nAmp: n('amp-qty'),
+    sens: n('rx-sensitivity'), over: n('rx-overload'), connRX: n('rx-connector-loss'), fec: n('rx-fec'),
+    wdm, ch: on ? n('wdm-channels') : 1, spacing: s('wdm-spacing'), mux: on ? n('wdm-mux-loss') : 0, demux: on ? n('wdm-demux-loss') : 0,
+  };
+}
+
+// ==================== CALCULO PRINCIPAL ====================
+function runCalculation() {
+  const p = readInputs();
+  p.osnrReq = requiredOsnr(p);
+  const r = simulateLink(p, p.len), d = r.d;
+  const $ = id => document.getElementById(id);
+  const put = (id, val, unit, cls) => { const e = $(id); e.innerHTML = val + (unit ? '<span class="unit">' + unit + '</span>' : ''); if (cls !== undefined) e.className = 'v ' + cls; };
+  const km = v => v === Infinity ? '\u221E' : v < 10 ? v.toFixed(2) : v.toFixed(0);
+  const sci = b => b < 1e-15 ? '< 10\u207B\u00B9\u2075' : b.toExponential(2);
+  const reachNoise = maxReach(L => simulateLink(p, L).noiseOkNoDisp);
+  const reachDisp = maxReach(L => dispersionState(p, L).cdOk);
+  const reachPmd = d.coherent ? Infinity : maxReach(L => dispersionState(p, L).pmdOk);
+  const osnrReq = p.osnrReq;
+  const noiseName = r.aseLimited ? 'OSNR (ruido ASE)' : 'Potencia';
+  const dispName = d.eModal > d.eChrom ? 'Dispersao Modal' : 'Dispersao Cromatica';
+
+  // Todas as condicoes que derrubam o enlace
+  const fails = [];
+  if (r.outOfBand) fails.push('EDFA nao amplifica em ' + p.wl + ' nm');
+  if (p.cutoff && p.wl < p.cutoff) fails.push('Comprimento de onda abaixo do corte monomodo (' + p.cutoff + ' nm)');
+  if (r.overload) fails.push('Receptor saturado');
+  if (!d.cdOk) fails.push(dispName);
+  if (!d.pmdOk) fails.push('PMD');
+  if (r.margin < 0 || !r.noiseOk) fails.push(r.margin < 0 ? (r.aseLimited ? 'OSNR insuficiente' : 'Potencia insuficiente') : 'OSNR/BER insuficiente');
+  if (p.wdm !== 'none' && d.rs > SPACING_GHZ[p.spacing]) fails.push('Canal mais largo que o espacamento WDM');
+  const ok = fails.length === 0, state = !ok ? 'bad' : r.margin >= 3 ? 'good' : 'warn';
+  const limits = [[reachNoise, noiseName], [reachDisp, dispName], [reachPmd, 'PMD']].sort((a, b) => a[0] - b[0]);
+
+  // Cabecalho
+  $('hdr-fiber').textContent = $('fiber-type').selectedOptions[0].text.split(' ')[0];
+  put('hdr-lambda', p.wl, 'nm'); put('hdr-dist', p.len, 'km'); put('hdr-margin', r.margin.toFixed(1), 'dB');
+  $('hdr-status').textContent = ok ? 'LINK OK' : 'NO LINK';
+  $('hdr-status').style.color = ok ? 'var(--phos)' : 'var(--rose)';
+
+  // Status
+  $('link-dot').className = 'live-dot' + (state === 'good' ? '' : state === 'warn' ? ' standby' : ' off');
+  put('r-link-status', state === 'good' ? 'LINK ATIVO' : state === 'warn' ? 'MARGINAL' : 'SEM LINK', '', state);
+  put('r-margin', r.margin.toFixed(2), 'dB', r.margin >= 3 ? 'good' : r.margin >= 0 ? 'warn' : 'bad');
+  $('margin-fill').style.width = Math.max(0, Math.min(100, (r.margin + 10) / 30 * 100)) + '%';
+  $('margin-fill').className = 'gauge-fill ' + (r.margin >= 3 ? 'good' : r.margin >= 0 ? 'warn' : 'bad');
+  $('margin-label').textContent = r.margin.toFixed(1) + ' dB';
+  put('r-verdict', !ok ? 'INVIAVEL: ' + fails.join('; ') : r.margin >= 6 ? 'EXCELENTE' : r.margin >= 3 ? 'BOM' : 'MARGINAL: risco de falha', '', state);
+
+  // Balanco de potencia
+  put('r-ptx', p.ptx.toFixed(1), 'dBm');
+  put('r-fiber-loss', (p.len * p.att).toFixed(2), 'dB');
+  put('r-splice-loss', p.splice.toFixed(2), 'dB');
+  put('r-conn-loss', (p.conn + p.connTX + p.connRX).toFixed(2), 'dB');
+  put('r-splitter-loss', p.splitter.toFixed(1), 'dB');
+  put('r-wdm-loss', (p.mux + p.demux).toFixed(1), 'dB');
+  put('r-amp-gain', (r.gainTotal > 0 ? '+' : '') + r.gainTotal.toFixed(1), 'dB' + (r.saturated ? ' (saturado)' : ''));
+  put('r-total-loss', r.loss.toFixed(2), 'dB');
+  put('r-prx', r.prx.toFixed(2), 'dBm', r.overload || r.prx < r.sensEff ? 'bad' : 'good');
+  put('r-sens', p.sens.toFixed(1), 'dBm');
+  put('r-fec-gain', '+' + r.fecOpt.toFixed(1), 'dB opt.');
+  put('r-disp-pen', d.penalty.toFixed(2), 'dB');
+  put('r-budget', (p.ptx - r.sensEff).toFixed(1), 'dB');
+  put('r-safety', p.margin.toFixed(1), 'dB');
+
+  // Dispersao
+  put('r-cd-total', d.total.toFixed(1), 'ps/nm');
+  put('r-cd-res', d.residual.toFixed(1), 'ps/nm' + (d.coherent ? ' (DSP)' : ''));
+  put('r-cd-broadening', d.spread.toFixed(2), 'ps');
+  put('r-cd-limit', km(reachDisp), 'km', d.cdOk ? 'good' : 'bad');
+  put('r-pmd-total', d.pmd.toFixed(3), 'ps');
+  put('r-pmd-limit', km(reachPmd), 'km', d.pmdOk ? 'good' : 'bad');
+  put('r-limiting', limits[0][1], '', ok ? 'acc' : 'warn');
+  $('disp-info').className = 'info-box ' + (d.cdOk ? 'ok' : 'bad-box');
+  $('disp-info').innerHTML = (d.cdOk ? '' : '<strong>Atencao:</strong> limite excedido. ') +
+    'Espalhamento rms de ' + d.spread.toFixed(1) + ' ps em um simbolo de ' + d.T.toFixed(1) + ' ps (' + (d.eps * 100).toFixed(1) +
+    '%). Limite adotado: 49,1% (penalidade de 2 dB).' + (d.coherent ? ' Dispersao cromatica e PMD compensadas no DSP coerente.' : '');
+
+  // Qualidade
+  const osnrDb = r.osnr === Infinity ? null : dB(r.osnr);
+  put('r-osnr', osnrDb === null ? '--' : osnrDb.toFixed(1), osnrDb === null ? 'sem ASE' : 'dB', osnrDb === null ? '' : osnrDb >= osnrReq ? 'good' : 'bad');
+  put('r-osnr-req', osnrReq.toFixed(1), 'dB');
+  put('r-qfactor', r.q.toFixed(2), '', r.qPost >= 7 ? 'good' : r.qPost >= 6 ? 'warn' : 'bad');
+  put('r-ber', sci(r.ber), '', r.ber < 1e-9 ? 'good' : r.berFec < 1e-9 ? 'warn' : 'bad');
+  put('r-ber-fec', sci(r.berFec), '', r.berFec <= 1e-9 ? 'good' : 'bad');
+  $('quality-info').className = 'info-box ' + (r.qPost >= 7 ? 'ok' : r.qPost >= 6 ? '' : 'bad-box');
+  $('quality-info').innerHTML = 'Q = ' + r.q.toFixed(1) + ' antes e ' + r.qPost.toFixed(1) + ' depois do FEC. Alvo: Q = 6 (BER 10\u207B\u2079). ' +
+    'O Q combina ruido do receptor, ASE dos amplificadores e penalidade de dispersao.' +
+    (r.peak > 7 ? ' <strong>Atencao:</strong> potencia por canal acima de 7 dBm na fibra; efeitos nao lineares nao sao modelados.' : '');
+
+  // Capacidade
+  const cap = v => v >= 1000 ? (v / 1000).toFixed(1) + ' Tbps' : v + ' Gbps';
+  $('r-ch-cap').textContent = cap(p.bitrate);
+  $('r-wdm-ch').textContent = p.ch;
+  $('r-total-cap').textContent = cap(p.bitrate * p.ch);
+  put('r-max-reach-pwr', km(reachNoise), 'km');
+  put('r-max-reach-disp', km(Math.min(reachDisp, reachPmd)), 'km');
+  put('r-spectral-eff', (p.wdm !== 'none' ? p.bitrate / SPACING_GHZ[p.spacing] : BITS_SYM[p.mod]).toFixed(2), p.wdm !== 'none' ? 'b/s/Hz' : 'b/s/Hz (teorica)');
+
+  $('result-time').textContent = new Date().toLocaleTimeString();
+  $('footer-ts').textContent = new Date().getFullYear();
+
+  drawLinkDiagram(r.stages, p.sens, r.sensEff);
+  drawEyeDiagram(r.qNoDisp, d.eps, p.mod, state);
+  drawAttenuationChart(p.ft, p.wl, p.att);
+
+  const modNames = { ook: 'NRZ', pam4: 'PAM4', dpsk: 'DPSK', qpsk: 'DP-QPSK (comp. I)', '16qam': 'DP-16QAM (comp. I)' };
+  $('eye-meta').textContent = modNames[p.mod] + ' \u00B7 ' + p.bitrate + ' Gbps';
+  $('link-diagram-meta').textContent = 'TX \u2192 ' + p.len + ' km \u2192 RX | ' + (r.margin >= 0 ? '+' : '') + r.margin.toFixed(1) + ' dB';
 }
 
 // ==================== DRAW LINK DIAGRAM ====================
-function drawLinkDiagram(ptx, fLoss, sLoss, cLoss, spLoss, ampG, wdmLoss, prx, sens, margin, ampType, wdmType) {
+function drawLinkDiagram(segments, sens, sensEff) {
   const canvas = document.getElementById('linkDiagram');
   const rect = canvas.parentElement.getBoundingClientRect();
   canvas.width = rect.width * 2;
@@ -1443,56 +1480,12 @@ function drawLinkDiagram(ptx, fLoss, sLoss, cLoss, spLoss, ampG, wdmLoss, prx, s
   for (let y = pad; y <= H - pad; y += 20) {
     ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
   }
-
-  // build power profile points
-  const totalLoss = fLoss + sLoss + cLoss + spLoss + wdmLoss;
-  const segments = [];
-  let x = 0;
-  segments.push({ x: 0, p: ptx, label: 'TX' });
-
-  if (wdmType !== 'none') {
-    x += 0.08;
-    segments.push({ x, p: ptx - wdmLoss/2, label: 'MUX' });
-  }
-  x += 0.05;
-  segments.push({ x, p: ptx - cLoss*0.3 - (wdmType!=='none'?wdmLoss/2:0), label: '' });
-
-  if (ampType === 'edfa-booster') {
-    x += 0.05;
-    segments.push({ x, p: ptx - cLoss*0.3 - (wdmType!=='none'?wdmLoss/2:0) + ampG, label: 'EDFA' });
-  }
-
-  // fiber
-  const fiberStart = x;
-  x += 0.5;
-  const midP = ptx + (ampType==='edfa-booster'?ampG:0) - cLoss*0.3 - (wdmType!=='none'?wdmLoss/2:0) - fLoss - sLoss;
-  segments.push({ x, p: midP, label: '' });
-
-  if (ampType === 'edfa-inline' || ampType === 'raman') {
-    x += 0.02;
-    segments.push({ x, p: midP + ampG, label: ampType==='raman'?'RAMAN':'EDFA' });
-    x += 0.15;
-    segments.push({ x, p: midP + ampG - fLoss*0.2, label: '' });
-  }
-
-  if (ampType === 'edfa-preamp') {
-    x += 0.02;
-    segments.push({ x, p: midP + ampG, label: 'EDFA' });
-  }
-
-  if (wdmType !== 'none') {
-    x += 0.05;
-    const prevP = segments[segments.length-1].p;
-    segments.push({ x, p: prevP - wdmLoss/2, label: 'DEMUX' });
-  }
-
-  x = 1;
-  segments.push({ x, p: prx, label: 'RX' });
+  const nAmps = segments.filter(s => s.amp).length;
 
   // find power range
   const allP = segments.map(s => s.p);
   const maxP = Math.max(...allP) + 3;
-  const minP = Math.min(sens - 5, ...allP) - 2;
+  const minP = Math.min(sensEff - 5, ...allP) - 2;
   const pRange = maxP - minP;
 
   const toX = (frac) => pad + frac * graphW;
@@ -1510,6 +1503,12 @@ function drawLinkDiagram(ptx, fLoss, sLoss, cLoss, spLoss, ampG, wdmLoss, prx, s
   ctx.fillStyle = '#fb7185';
   ctx.font = '9px JetBrains Mono';
   ctx.fillText('Sensibilidade ' + sens + ' dBm', pad + 4, toY(sens) - 4);
+
+  if (sensEff < sens) {
+    ctx.strokeStyle = '#fbbf2450'; ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(pad, toY(sensEff)); ctx.lineTo(W - pad, toY(sensEff)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('Com FEC ' + sensEff.toFixed(1) + ' dBm', pad + 4, toY(sensEff) + 10);
+  }
 
   // 0 dBm reference
   if (minP < 0 && maxP > 0) {
@@ -1542,7 +1541,10 @@ function drawLinkDiagram(ptx, fLoss, sLoss, cLoss, spLoss, ampG, wdmLoss, prx, s
   segments.forEach(s => {
     if (!s.label) return;
     const px = toX(s.x), py = toY(s.p);
-    ctx.fillStyle = s.label.includes('EDFA') || s.label.includes('RAMAN') ? '#4ade80' : s.label==='TX' ? '#818cf8' : s.label==='RX' ? '#38bdf8' : '#fbbf24';
+    if (s.amp && nAmps > 6) {                         // muitos amplificadores: so o ponto
+      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill(); return;
+    }
+    ctx.fillStyle = s.amp ? '#4ade80' : s.label==='TX' ? '#818cf8' : s.label==='RX' ? '#38bdf8' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(px, py, 4, 0, Math.PI * 2);
     ctx.fill();
@@ -1569,93 +1571,57 @@ function drawLinkDiagram(ptx, fLoss, sLoss, cLoss, spLoss, ampG, wdmLoss, prx, s
 }
 
 // ==================== DRAW EYE DIAGRAM ====================
-function drawEyeDiagram(margin, cdBroad, bitPeriod, mod) {
+function drawEyeDiagram(q, eps, mod, state) {
   const canvas = document.getElementById('eyeDiagram');
   const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * 2;
-  canvas.height = rect.height * 2;
+  canvas.width = rect.width * 2; canvas.height = rect.height * 2;
   const ctx = canvas.getContext('2d');
   ctx.scale(2, 2);
   const W = rect.width, H = rect.height;
+  ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = '#07090d';
-  ctx.fillRect(0, 0, W, H);
+  const padX = 20, padY = 26, eyeW = W - padX * 2, eyeH = H - padY * 2;
+  const levels = (mod === 'pam4' || mod === '16qam') ? 4 : 2;
+  const step = 1 / (levels - 1);
+  const noise = Math.min(0.5, step / (2 * Math.max(q, 0.05)));   // Q = separacao / (2 sigma)
+  const sigma = Math.hypot(0.16, eps);                           // transicao, em periodos de simbolo
+  let seed = 12345;                                              // figura reprodutivel
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const cdf = z => 1 - 0.5 * erfc(z / Math.SQRT2);
+  const y = v => padY + (1 - v) * eyeH;
 
-  // grid
-  ctx.strokeStyle = '#1e283818';
-  ctx.lineWidth = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(W/2, 10); ctx.lineTo(W/2, H-10);
-  ctx.moveTo(10, H/2); ctx.lineTo(W-10, H/2);
-  ctx.stroke();
+  ctx.strokeStyle = '#1e2838'; ctx.lineWidth = 0.5;
+  for (let i = 0; i < levels; i++) { ctx.beginPath(); ctx.moveTo(padX, y(i * step)); ctx.lineTo(W - padX, y(i * step)); ctx.stroke(); }
 
-  const degradation = Math.min(1, Math.max(0, cdBroad / (bitPeriod * 0.5)));
-  const noiseFactor = margin < 0 ? 0.3 : Math.max(0.02, 0.15 - margin * 0.01);
-
-  const padX = 20, padY = 20;
-  const eyeW = W - padX * 2, eyeH = H - padY * 2;
-  const traces = 60;
-
+  ctx.save();
+  ctx.beginPath(); ctx.rect(padX, 4, eyeW, H - 20); ctx.clip();
+  ctx.strokeStyle = `hsla(${state === 'good' ? 130 : state === 'warn' ? 45 : 350}, 80%, 60%, 0.28)`;
   ctx.lineWidth = 0.8;
-  ctx.globalAlpha = 0.35;
-
-  for (let t = 0; t < traces; t++) {
-    // random bit sequence
-    const bits = [];
-    for (let i = 0; i < 5; i++) bits.push(Math.random() > 0.5 ? 1 : 0);
-
-    const levels = mod === 'pam4' ? 4 : 2;
-
-    for (let b = 0; b < bits.length - 1; b++) {
-      const from = bits[b];
-      const to = bits[b + 1];
-
-      const hue = margin >= 3 ? 130 : margin >= 0 ? 45 : 0;
-      ctx.strokeStyle = `hsla(${hue}, 80%, 60%, 0.5)`;
-
-      ctx.beginPath();
-      const steps = 40;
-      for (let s = 0; s <= steps; s++) {
-        const frac = s / steps;
-        const x = padX + (b + frac) / (bits.length - 1) * eyeW;
-
-        // transition shape
-        const riseTime = 0.15 + degradation * 0.3;
-        let norm;
-        if (frac < riseTime) {
-          norm = frac / riseTime;
-          norm = 0.5 - 0.5 * Math.cos(norm * Math.PI);
-        } else if (frac > 1 - riseTime) {
-          norm = (1 - frac) / riseTime;
-          norm = 0.5 - 0.5 * Math.cos(norm * Math.PI);
-          norm = 1 - (1 - norm);
-        } else {
-          norm = 1;
-        }
-
-        const level = from + (to - from) * (0.5 - 0.5 * Math.cos(Math.min(1, frac / (0.2 + degradation * 0.3)) * Math.PI));
-        const noise = (Math.random() - 0.5) * noiseFactor * eyeH;
-        const jitter = (Math.random() - 0.5) * degradation * 8;
-        const y = padY + (1 - level) * eyeH + noise;
-
-        if (s === 0) ctx.moveTo(x + jitter, y);
-        else ctx.lineTo(x + jitter, y);
-      }
-      ctx.stroke();
+  const M = 6, N = 64;
+  for (let t = 0; t < 140; t++) {
+    const sym = [], knots = [];
+    for (let i = 0; i < 2 * M + 2; i++) sym.push(Math.floor(rnd() * levels) * step);
+    for (let i = 0; i < 10; i++) knots.push(gauss() * noise);
+    ctx.beginPath();
+    for (let s = 0; s <= N; s++) {
+      const u = s / N * 2;                                       // dois periodos de simbolo
+      let v = sym[0];
+      for (let k = 1; k < sym.length; k++) v += (sym[k] - sym[k - 1]) * cdf((u - (k - M - 0.5)) / sigma);
+      const kp = s / N * 8, k0 = Math.floor(kp), w = 0.5 - 0.5 * Math.cos((kp - k0) * Math.PI);
+      v += knots[k0] * (1 - w) + knots[k0 + 1] * w;
+      const px = padX + s / N * eyeW;
+      s === 0 ? ctx.moveTo(px, y(v)) : ctx.lineTo(px, y(v));
     }
+    ctx.stroke();
   }
-
-  ctx.globalAlpha = 1;
-
-  // labels
-  ctx.fillStyle = '#6b7889';
-  ctx.font = '9px "JetBrains Mono"';
-  ctx.textAlign = 'center';
-  ctx.fillText('Periodo de Bit', W/2, H - 4);
+  ctx.restore();
+  ctx.fillStyle = '#6b7889'; ctx.font = '9px "JetBrains Mono"'; ctx.textAlign = 'center';
+  ctx.fillText('2 periodos de simbolo', W / 2, H - 4);
 }
 
 // ==================== DRAW ATTENUATION CHART ====================
-function drawAttenuationChart(currentWl) {
+function drawAttenuationChart(ft, currentWl, currentAtt) {
   const canvas = document.getElementById('attenuationChart');
   const rect = canvas.parentElement.getBoundingClientRect();
   canvas.width = rect.width * 2;
@@ -1671,33 +1637,21 @@ function drawAttenuationChart(currentWl) {
   const gW = W - pad.l - pad.r;
   const gH = H - pad.t - pad.b;
 
-  // Silica attenuation curve (approximate)
-  const wls = [];
-  const atts = [];
-  for (let w = 700; w <= 1700; w += 5) {
-    wls.push(w);
-    let a;
-    // Rayleigh + IR absorption + OH peak model
-    const rayleigh = 0.8 * Math.pow(850 / w, 4);
-    const ir = 0.01 * Math.exp((w - 1700) / 100);
-    const oh = 2.5 * Math.exp(-Math.pow((w - 1383) / 15, 2)); // OH peak
-    a = rayleigh + ir + oh;
-    a = Math.max(0.15, Math.min(6, a));
-    atts.push(a);
-  }
-
-  const maxAtt = 5;
-  const minWl = 700, maxWl = 1700;
+  // Mesma funcao que alimenta o campo Atenuacao do calculo
+  const isPof = ft === 'pof';
+  const minWl = 600, maxWl = 1700, maxAtt = isPof ? 500 : 10, minAtt = isPof ? 50 : 0.1;
+  const wls = [], atts = [];
+  if (!isPof) for (let w = minWl; w <= maxWl; w += 5) { wls.push(w); atts.push(fiberAttenuation(ft, w)); }
 
   const toX = w => pad.l + (w - minWl) / (maxWl - minWl) * gW;
-  const toY = a => pad.t + (1 - Math.log(a / maxAtt) / Math.log(0.15 / maxAtt)) * gH;
+  const toY = a => pad.t + Math.log(a / maxAtt) / Math.log(minAtt / maxAtt) * gH;
 
   // grid
   ctx.strokeStyle = '#1e283820';
   ctx.lineWidth = 0.5;
-  [0.2, 0.5, 1, 2, 5].forEach(a => {
+  (isPof ? [50, 100, 200, 500] : [0.1, 0.2, 0.5, 1, 2, 5, 10]).forEach(a => {
     const y = toY(a);
-    if (y > pad.t && y < H - pad.b) {
+    if (y >= pad.t && y <= H - pad.b) {
       ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
       ctx.fillStyle = '#6b7889';
       ctx.font = '8px "JetBrains Mono"';
@@ -1741,9 +1695,7 @@ function drawAttenuationChart(currentWl) {
 
   // current wavelength marker
   const curX = toX(currentWl);
-  // find approx attenuation at current wl
-  const idx = Math.round((currentWl - 700) / 5);
-  const curAtt = atts[Math.min(idx, atts.length - 1)] || 0.2;
+  const curAtt = Math.max(minAtt, Math.min(maxAtt, currentAtt));
   const curY = toY(curAtt);
 
   ctx.strokeStyle = '#fbbf24';
@@ -1763,7 +1715,8 @@ function drawAttenuationChart(currentWl) {
   ctx.fillStyle = '#fbbf24';
   ctx.font = '9px "JetBrains Mono"';
   ctx.textAlign = 'center';
-  ctx.fillText(currentWl + 'nm', curX, H - pad.b + 12);
+  ctx.textAlign = curX > W * 0.6 ? 'right' : 'left';
+  ctx.fillText(currentWl + ' nm: ' + (+currentAtt).toFixed(2) + ' dB/km', curX + (curX > W * 0.6 ? -8 : 8), curY + 18);
 
   // window labels
   ctx.fillStyle = '#6b7889';
@@ -1772,6 +1725,8 @@ function drawAttenuationChart(currentWl) {
   [850, 1310, 1550].forEach(w => {
     ctx.fillText(w + '', toX(w), H - pad.b + 12);
   });
+
+  document.getElementById('att-meta').textContent = isPof ? 'PMMA (somente 650 nm)' : FIBER_DB[ft].itu;
 
   // Y axis title
   ctx.save();
@@ -1791,7 +1746,7 @@ function resetAll() {
 
 // ==================== EXPORT ====================
 function exportResults() {
-  let text = '=== OPTICAL LAB — Resultados ===\n';
+  let text = '=== OPTICAL LAB - Resultados ===\n';
   text += 'Data: ' + new Date().toLocaleString() + '\n\n';
 
   // collect all kv pairs
@@ -1814,18 +1769,7 @@ function exportResults() {
 
 // ==================== INIT ====================
 window.addEventListener('load', () => {
-  onSourceChange();
-  onFiberChange();
-  onAmpChange();
-  onDetectorChange();
-  onWdmChange();
-  updatePassiveTotals();
-  // initial draw
-  setTimeout(() => {
-    drawAttenuationChart(1550);
-    drawEyeDiagram(0, 0, 100, 'ook');
-    drawLinkDiagram(3, 16, 0.2, 2.2, 0, 0, 0, -15.4, -18, 0, 'none', 'none');
-  }, 100);
+  loadPreset('metro');
 
   // Redraw on resize
   let resizeTimer;
