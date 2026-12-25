@@ -577,7 +577,8 @@ footer .ts{color:var(--text-3);}
         <div class="kv"><span class="k">Fios</span><span class="v" id="r-nwire">--</span></div>
         <div class="kv"><span class="k">Segmentos</span><span class="v" id="r-nseg">--</span></div>
         <div class="kv"><span class="k">Incognitas (N)</span><span class="v" id="r-nunk">--</span></div>
-        <div class="kv"><span class="k" title="Potencia irradiada / potencia de entrada. Em antena sem perdas deve ser 1; longe disso, refine a malha">Ganho medio (AGT)</span><span class="v" id="r-agt">--</span></div>
+        <div class="kv"><span class="k" title="Potencia irradiada / potencia de entrada. Em antena sem perdas deve ser 1. Confere o balanco de energia do calculo, mas nao mede o erro da malha: para isso use a convergencia">Ganho medio (AGT)</span><span class="v" id="r-agt">--</span></div>
+        <div class="kv"><span class="k" title="Quanto a impedancia muda ao dobrar o numero de segmentos. Acima de 5%, aumente Nseg">Convergencia (malha &times;2)</span><span class="v" id="r-conv">--</span></div>
         <p class="help" id="r-warn" style="color:var(--amber);display:none;"></p>
         <div class="kv"><span class="k">Tempo de solve</span><span class="v" id="r-ms">--<span class="unit">ms</span></span></div>
       </div>
@@ -588,7 +589,7 @@ footer .ts{color:var(--text-3);}
 </main>
 
 <footer>
-  <div class="author">ANTENNA LAB 2 (NEC/MoM) v1.3 &mdash; Prof. Ramon Mayor Martins &mdash; <a href="https://github.com/rmayormartins" target="_blank">github.com/rmayormartins</a></div>
+  <div class="author">ANTENNA LAB 2 (NEC/MoM) v1.4 &mdash; Prof. Ramon Mayor Martins &mdash; <a href="https://github.com/rmayormartins" target="_blank">github.com/rmayormartins</a></div>
   <div class="ts" id="footer-ts"></div>
 </footer>
 </div>
@@ -1030,7 +1031,7 @@ function runNEC(){
       $('res-status').innerHTML='<span class="live-dot off"></span> '+sol.error; return; }
     ff=farfield(sol.model,sol.I,sol.k,ground);
     derived=computeDerived(t0);
-    updateResults(); draw3D(); drawPattern2D(); drawCurrent(); drawSmith(); drawSwrf(); geoRefresh(); updateRoleBadges();
+    updateResults(); draw3D(); drawPattern2D(); drawCurrent(); drawSmith(); drawSwrf(); geoRefresh(); updateRoleBadges(); checkConvergence();
     $('hdr-status').textContent='RESOLVIDO'; $('hdr-status').style.color='var(--phos)';
     $('res-status').innerHTML='<span class="live-dot"></span> ATIVO';
   },20);
@@ -1636,6 +1637,20 @@ function animate3D(){requestAnimationFrame(animate3D);
   camera3d.position.y=d*Math.sin(rotX);
   camera3d.position.z=d*Math.cos(rotX)*Math.cos(rotY);
   camera3d.lookAt(0,0.1,0); renderer3d.render(scene3d,camera3d);
+}
+
+// Convergencia: repete o calculo com o dobro de segmentos e compara a impedancia.
+let convToken=0;
+function checkConvergence(){
+  const tok=++convToken, el=$('r-conv'), base=sol, W=wiresMeters().map(w=>({...w,nseg:2*Math.max(1,w.nseg|0)}));
+  el.className='v'; el.textContent='...';
+  const short=W.some(w=>Math.hypot(w.x2-w.x1,w.y2-w.y1,w.z2-w.z1)/w.nseg<4*w.radius);
+  if(short||base.N>200){el.textContent=short?'fio grosso':'malha grande';return;}
+  setTimeout(()=>{ if(tok!==convToken||sol!==base)return;
+    const r=solveMoM(W,freqMHz,feedMeters(),ground); if(r.error)return;
+    const d=100*Math.hypot(r.Zin[0]-base.Zin[0],r.Zin[1]-base.Zin[1])/Math.hypot(r.Zin[0],r.Zin[1]);
+    el.textContent=d.toFixed(1)+'%'; el.className='v '+(d<=5?'good':d<=10?'warn':'bad');
+  },60);
 }
 
 // =================== EXPORT (.nec deck) ===================
