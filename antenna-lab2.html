@@ -1203,10 +1203,12 @@ function drawCurrent(){
   for(let g=0;g<=4;g++){const y=pad.t+ph*(1-g/4);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();
     ctx.fillText((imax*g/4).toFixed(2),pad.l-4,y+3);}
   const cols=['#e879f9','#38bdf8','#4ade80','#fbbf24','#fb7185','#a78bfa'];
+  // com refletor ou diretor, cada curva usa a cor do papel, a mesma do desenho
+  const roles=computeRoles(), byRole=roles.nRef+roles.nDir>0;
   series.forEach((pts,si)=>{const smax=pts[pts.length-1].s||1;
     ctx.beginPath();pts.forEach((p,i)=>{const x=pad.l+pw*(p.s/smax);const y=pad.t+ph*(1-p.I/imax);
       if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-    ctx.strokeStyle=cols[si%cols.length];ctx.lineWidth=2;ctx.stroke();});
+    ctx.strokeStyle=byRole&&ROLE_COL[roles.role[si]]||cols[si%cols.length];ctx.lineWidth=2;ctx.stroke();});
   ctx.fillStyle='#6b7889';ctx.font='10px Chakra Petch';ctx.textAlign='center';
   ctx.fillText('|I| ao longo dos fios (mA/V) — pico '+imax.toFixed(2),pad.l+pw/2,h-8);
 }
